@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { ChevronDownIcon, PlusIcon } from '../../components/icons'
 import { categoriesFor, getCategory, type SpendCategory } from './categories'
 import { CategorySheet } from './CategorySheet'
-import { useChipScroll, useRowSplit } from './chipScroll'
+import { useChipFold } from './chipScroll'
 import { moveId, sortSubsByUse } from './logic'
 import { ReorderSheet } from './ReorderSheet'
 import { TONES } from './tones'
@@ -48,8 +48,10 @@ export function CategoryPicker({ type, value, onChange, subcategory, onSubcatego
   const [newSub, setNewSub] = useState('')
   const [renaming, setRenaming] = useState<string | null>(null)
   const [renameText, setRenameText] = useState('')
-  // Subcategories sit in one row that scrolls sideways, two once they don't fit (all of them wrap while editing)
-  const subRow = useRef<HTMLDivElement>(null)
+  // Subcategories wrap, folded to two lines behind a "+N more" chip (all of them show while editing or opened)
+  const subWrap = useRef<HTMLDivElement>(null)
+  const subMeasure = useRef<HTMLDivElement>(null)
+  const [subsOpen, setSubsOpen] = useState(false)
   const tiles = (layout ?? settings.categoryLayout ?? 'tiles') === 'tiles'
 
   // Offered subcategories for the chosen category, most used first, plus the one already picked if it was since removed
@@ -60,10 +62,10 @@ export function CategoryPicker({ type, value, onChange, subcategory, onSubcatego
 
   // By content: `subcategories` is a new function each render, so the list is a new array each time too
   const subKey = subChoices.join('\u0000')
-  // The picked one scrolls into view when the sheet opens (Edit transaction) and when the pick changes
-  const split = useRowSplit(subRow, subKey, !editing)
-  const twoRows = split !== undefined
-  const subFade = useChipScroll(subRow, `${value}\u0000${subcategory}\u0000${subKey}\u0000${split}`, { active: !editing, reveal: true })
+  // The picked one always stays in view, even when it falls past the fold
+  const subFold = useChipFold(subWrap, subMeasure, subKey, { keep: subChoices.indexOf(subcategory), active: !editing })
+  const hiddenSubs = subFold ? subChoices.length - subFold.length : 0
+  const shownSubs = subFold && !subsOpen ? subFold.map((i) => subChoices[i]) : subChoices
 
   const subChip = (s: string) => {
     const on = s === subcategory
@@ -124,7 +126,10 @@ export function CategoryPicker({ type, value, onChange, subcategory, onSubcatego
   }
 
   const pick = (id: string) => {
-    if (id !== value) onSubcategoryChange('')
+    if (id !== value) {
+      onSubcategoryChange('')
+      setSubsOpen(false)
+    }
     onChange(id)
     // Fold the grid back so the subcategories sit right under it; the pick stays in view
     setExpanded(false)
@@ -324,61 +329,67 @@ export function CategoryPicker({ type, value, onChange, subcategory, onSubcatego
               {current.label} <span className="font-medium">· subcategory (optional)</span>
             </span>
           </p>
-          {/* Chips scroll sideways (most used first); + stays pinned at the end, as tall as the rows, so it's always in reach */}
-          <div className="flex items-start gap-1.5">
-            {subChoices.length > 0 && (
-              <div
-                ref={subRow}
-                role="group"
-                aria-label="Subcategory"
-                className={`no-scrollbar -my-0.5 min-w-0 flex-1 py-0.5 ${editing ? 'flex flex-wrap items-center gap-1.5' : 'overflow-x-auto'} ${subFade}`}
-              >
-                {editing ? (
-                  subChoices.map(subChip)
-                ) : twoRows ? (
-                  // Most used first, read left to right: the top row fills up, the rest go below
-                  <div className="flex w-max flex-col gap-1.5">
-                    <div className="flex gap-1.5">{subChoices.slice(0, split).map(subChip)}</div>
-                    <div className="flex gap-1.5">{subChoices.slice(split).map(subChip)}</div>
-                  </div>
-                ) : (
-                  <div className="flex w-max gap-1.5">{subChoices.map(subChip)}</div>
-                )}
-              </div>
-            )}
-            {addingSub ? (
-              <input
-                autoFocus
-                value={newSub}
-                onChange={(e) => setNewSub(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    commitSub()
-                  } else if (e.key === 'Escape') {
-                    e.stopPropagation()
-                    setAddingSub(false)
-                    setNewSub('')
-                  }
-                }}
-                onBlur={commitSub}
-                placeholder="Subcategory"
-                maxLength={30}
-                aria-label="New subcategory"
-                className="h-8 w-32 shrink-0 rounded-full border border-brand bg-surface px-3 text-xs font-semibold text-ink outline-none"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAddingSub(true)}
-                aria-label={subChoices.length ? 'Add subcategory' : undefined}
-                className={`shrink-0 whitespace-nowrap border border-dashed border-current/50 text-xs font-semibold transition-colors cursor-pointer hover:bg-surface/60 ${TONES[tone].ink} ${
-                  !subChoices.length ? 'h-8 rounded-full px-3' : twoRows ? 'grid w-9 self-stretch place-items-center rounded-2xl' : 'grid h-8 w-9 place-items-center rounded-full'
-                }`}
-              >
-                {subChoices.length ? <PlusIcon aria-hidden className="h-4 w-4" /> : '+ Add subcategory'}
-              </button>
-            )}
+          <div className="relative">
+            <div ref={subWrap} role="group" aria-label="Subcategory" className="flex flex-wrap items-center gap-1.5">
+              {shownSubs.map(subChip)}
+              {!editing && hiddenSubs > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={subsOpen}
+                  onClick={() => setSubsOpen((v) => !v)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-full bg-surface/70 px-2.5 text-xs font-semibold transition-colors cursor-pointer hover:bg-surface ${TONES[tone].ink}`}
+                >
+                  {subsOpen ? 'Less' : `+${hiddenSubs} more`}
+                  <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${subsOpen ? 'rotate-180' : ''}`} strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
+              {addingSub ? (
+                <input
+                  autoFocus
+                  value={newSub}
+                  onChange={(e) => setNewSub(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      commitSub()
+                    } else if (e.key === 'Escape') {
+                      e.stopPropagation()
+                      setAddingSub(false)
+                      setNewSub('')
+                    }
+                  }}
+                  onBlur={commitSub}
+                  placeholder="Subcategory"
+                  maxLength={30}
+                  aria-label="New subcategory"
+                  className="h-8 w-32 shrink-0 rounded-full border border-brand bg-surface px-3 text-xs font-semibold text-ink outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAddingSub(true)}
+                  aria-label={subChoices.length ? 'Add subcategory' : undefined}
+                  className={`h-8 shrink-0 whitespace-nowrap rounded-full border border-dashed border-current/50 text-xs font-semibold transition-colors cursor-pointer hover:bg-surface/60 ${TONES[tone].ink} ${
+                    subChoices.length ? 'grid w-9 place-items-center' : 'px-3'
+                  }`}
+                >
+                  {subChoices.length ? <PlusIcon aria-hidden className="h-4 w-4" /> : '+ Add subcategory'}
+                </button>
+              )}
+            </div>
+            {/* Hidden copy of every chip, the more chip and +, measured to work out the fold */}
+            <div ref={subMeasure} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 flex h-0 w-max gap-1.5 overflow-hidden">
+              {subChoices.map((s) => (
+                <span key={s} data-chip className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 text-xs font-bold">
+                  {s}
+                </span>
+              ))}
+              <span data-more className="inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap px-2.5 text-xs font-semibold">
+                +{subChoices.length} more
+                <ChevronDownIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <span data-add className="h-8 w-9 shrink-0 border" />
+            </div>
           </div>
         </div>
       )}

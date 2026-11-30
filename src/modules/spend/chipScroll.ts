@@ -61,49 +61,71 @@ export function useChipScroll(ref: RefObject<HTMLElement | null>, key: string, {
 /** Gap between chips in a row (`gap-1.5`) */
 const CHIP_GAP = 6
 
-/**
- * Where chips `widths` wide (in order) break into a second row of a `view` px wide strip; undefined
- * when they all fit in one. The top row fills in reading order up to the strip's width, or up to
- * half of all the chips once that is more, so two long rows scroll side by side about evenly.
- */
-export function rowSplit(widths: number[], view: number, gap = CHIP_GAP): number | undefined {
-  const total = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1)
-  if (widths.length < 2 || total <= view + 1) return undefined
-  const limit = Math.max(view, total / 2)
+/** How many wrapped lines chips `widths` wide (in order) take in a `view` px wide box */
+export function lineCount(widths: number[], view: number, gap = CHIP_GAP): number {
+  let lines = 1
   let run = 0
-  let split = 0
   for (const w of widths) {
-    const next = run + (split ? gap : 0) + w
-    if (next > limit + 1) break
-    run = next
-    split++
+    if (run && run + gap + w > view + 1) {
+      lines++
+      run = w
+    } else run += (run ? gap : 0) + w
   }
-  return Math.min(Math.max(split, 1), widths.length - 1)
+  return lines
 }
 
 /**
- * The index where the chips (`[data-chip]`, in order) inside `ref` start a second row, or undefined
- * while one row holds them. Chip widths don't depend on the rows they sit in, so measuring the two
- * rows gives the same answer as measuring one.
+ * Which chips (indices, in order) to show when wrapped chips fold to `rows` lines in a `view` px wide
+ * box. All of them when they fit with the `add` button after them; otherwise as many as fit in
+ * reading order with a `more` chip and the `add` button after them. `keep` (the picked chip) always
+ * shows: it takes the last place when it falls past the fold.
  */
-export function useRowSplit(ref: RefObject<HTMLElement | null>, key: string, active = true): number | undefined {
-  const [split, setSplit] = useState<number | undefined>()
+export function foldChips(
+  widths: number[],
+  view: number,
+  { rows = 2, more, add, keep, gap = CHIP_GAP }: { rows?: number; more: number; add: number; keep?: number; gap?: number },
+): number[] {
+  const all = widths.map((_, i) => i)
+  if (lineCount([...widths, add], view, gap) <= rows) return all
+  const at = keep !== undefined && keep >= 0 && keep < widths.length ? keep : undefined
+  for (let n = widths.length - 1; n >= 1; n--) {
+    const shown = at !== undefined && at >= n ? [...all.slice(0, n - 1), at] : all.slice(0, n)
+    if (lineCount([...shown.map((i) => widths[i]), more, add], view, gap) <= rows) return shown
+  }
+  return at !== undefined ? [at] : all.slice(0, 1)
+}
+
+/**
+ * Which chips to show while the wrapped chips inside `view` fold to two lines (see `foldChips`), or
+ * undefined while `active` is off. Widths come from a hidden copy in `measure`: one `[data-chip]` per
+ * chip, then `[data-more]` and `[data-add]`, so the fold never depends on what it last showed.
+ */
+export function useChipFold(
+  view: RefObject<HTMLElement | null>,
+  measure: RefObject<HTMLElement | null>,
+  key: string,
+  { keep, active = true }: { keep?: number; active?: boolean } = {},
+): number[] | undefined {
+  const [shown, setShown] = useState<number[] | undefined>()
 
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || !active) return setSplit(undefined)
+    const box = view.current
+    const copy = measure.current
+    if (!box || !copy || !active) return setShown(undefined)
     const read = () => {
-      const widths = Array.from(el.querySelectorAll<HTMLElement>('[data-chip]'), (c) => c.offsetWidth)
-      setSplit(rowSplit(widths, el.clientWidth))
+      const widths = Array.from(copy.querySelectorAll<HTMLElement>('[data-chip]'), (c) => c.offsetWidth)
+      const more = copy.querySelector<HTMLElement>('[data-more]')?.offsetWidth ?? 0
+      const add = copy.querySelector<HTMLElement>('[data-add]')?.offsetWidth ?? 0
+      const next = foldChips(widths, box.clientWidth, { more, add, keep })
+      setShown((prev) => (prev && prev.join() === next.join() ? prev : next))
     }
     read()
     const ro = new ResizeObserver(read)
-    ro.observe(el)
+    ro.observe(box)
     // Chips change width once a web font (Thai) loads
-    for (const chip of el.querySelectorAll('[data-chip]')) ro.observe(chip)
+    ro.observe(copy)
     return () => ro.disconnect()
-    // `split` too: moving chips between rows draws them anew, so watch the new ones
-  }, [ref, key, active, split])
+  }, [view, measure, key, keep, active])
 
-  return split
+  return shown
 }
