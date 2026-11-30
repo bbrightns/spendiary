@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { revealScroll, rowSplit } from './chipScroll'
+import { foldChips, lineCount, revealScroll } from './chipScroll'
 
 describe('revealScroll', () => {
   const base = { view: 200, width: 60, pad: 20 }
@@ -15,24 +15,29 @@ describe('revealScroll', () => {
   })
 })
 
-describe('rowSplit', () => {
-  it('keeps one row while the chips fit', () => {
-    expect(rowSplit([70, 90, 60], 240)).toBeUndefined()
-    expect(rowSplit([300], 200)).toBeUndefined()
-    expect(rowSplit([], 200)).toBeUndefined()
+describe('foldChips', () => {
+  const o = { more: 50, add: 30 }
+  it('shows every chip when they fit in two lines with the add button', () => {
+    expect(foldChips([60, 60, 60], 200, o)).toEqual([0, 1, 2])
+    expect(foldChips([], 200, o)).toEqual([])
   })
-
-  it('fills the top row first, in order', () => {
-    // 74 + 93 + 65 (+ gaps) = 244 fits in 344; Subscription (106) goes below: 3 + 1, not 2 + 2
-    expect(rowSplit([74, 93, 65, 106], 344)).toBe(3)
+  it('folds to two lines with a more chip and the add button at the end', () => {
+    // line 1: 0,1,2 (192) · line 2: 3, more, add (60+50+30+12 = 152)
+    expect(foldChips([60, 60, 60, 60, 60, 60], 200, o)).toEqual([0, 1, 2, 3])
   })
-
-  it('splits long lists about in half so both rows scroll evenly', () => {
-    const widths = Array(20).fill(94) // 20 chips, 100 px each with the gap
-    expect(rowSplit(widths, 300)).toBe(10)
+  it('keeps the picked chip in view, in the last place', () => {
+    expect(foldChips([60, 60, 60, 60, 60, 60], 200, { ...o, keep: 5 })).toEqual([0, 1, 2, 5])
+    expect(foldChips([60, 60, 60, 60, 60, 60], 200, { ...o, keep: 1 })).toEqual([0, 1, 2, 3])
   })
+  it('still shows one chip when even that leaves no room', () => {
+    expect(foldChips([190, 190, 190], 200, o)).toEqual([0])
+  })
+})
 
-  it('always leaves at least one chip in each row', () => {
-    expect(rowSplit([400, 50], 300)).toBe(1)
+describe('lineCount', () => {
+  it('wraps like flex-wrap, a too-wide chip on a line of its own', () => {
+    expect(lineCount([100, 94], 200)).toBe(1)
+    expect(lineCount([100, 96], 200)).toBe(2)
+    expect(lineCount([300, 10], 200)).toBe(2)
   })
 })
