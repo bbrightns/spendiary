@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Liability, SpendCard, SpendTransaction, SpendiaryData } from '../../lib/types'
-import { needsInstallmentSync, payOffOnCard, resumeStatement, startStatement, syncCardInstallments, undoPayOff } from './cardInstallments'
+import { needsInstallmentSync, payOffOnCard, removeNewPlan, resumeStatement, startStatement, syncCardInstallments, undoPayOff } from './cardInstallments'
 import { isLiabilityActionableThisMonth } from '../../lib/calc'
 import { removeTransactionData } from './useSpend'
 
@@ -141,5 +141,15 @@ describe('payOffOnCard', () => {
     expect(back.spendCards?.[0].balance).toBe(0)
     expect(back.spendTransactions).toHaveLength(0)
     expect(back.liabilities?.[0]).toEqual(before)
+  })
+})
+
+describe('removeNewPlan', () => {
+  it('Undo of a new plan takes back what the card already billed for it', () => {
+    const d = syncCardInstallments(data([plan({ nextStatement: '2026-11-25' })]), '2026-12-01', NOW)
+    const back = removeNewPlan(d, 'p1')
+    expect(back.liabilities).toHaveLength(0)
+    expect(back.spendTransactions).toHaveLength(0)
+    expect(back.spendCards?.[0].balance).toBe(0)
   })
 })

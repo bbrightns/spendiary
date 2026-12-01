@@ -22,8 +22,10 @@ export { newId }
  * Shape of the saved data this code reads and writes. Raise it whenever older code would misread data
  * saved by this version: such a device then stops saving and asks for a refresh.
  * 2: locations for BTC, gold and US stocks; trade entries keep a delta instead of whole snapshots.
+ * 3: card installments bill themselves on each statement day (`Liability.nextStatement`); older code
+ *    would still offer Pay on them and log each installment twice.
  */
-export const DATA_SCHEMA = 2
+export const DATA_SCHEMA = 3
 
 /** Saved by a newer version of the app than this one: don't save over it, refresh first */
 export function isFromNewerApp(payload: { dataSchema?: unknown } | null | undefined): boolean {

@@ -84,9 +84,9 @@ function pickDefaults(type: SpendTxnType, txns: SpendTransaction[], methods: Pay
 }
 
 export function QuickAddSheet() {
-  const { transactions, methods, cards, settings, recurring, addTransaction, updateTransaction, removeTransaction, convertToInstallment, undoInstallment } =
+  const { transactions, methods, cards, settings, recurring, addTransaction, updateTransaction, removeTransaction, convertToInstallment, undoInstallment, undoNewPlan } =
     useSpend()
-  const { data, usdThb, exchangeToUsd, setLiabilities, removeLiability } = useData()
+  const { data, usdThb, exchangeToUsd, setLiabilities } = useData()
   const { showToast } = useToast()
 
   const [open, setOpen] = useState(false)
@@ -322,6 +322,9 @@ export function QuickAddSheet() {
       paidInstallments: 0,
       dueDay: card.dueDay,
       firstDueDate: firstDue,
+      // The card bills each installment itself, starting with the statement this purchase lands on
+      startDate: date,
+      nextStatement: naturalStatement,
       payFromId: card.id,
       lender: card.name,
       note: note.trim() || undefined,
@@ -336,11 +339,12 @@ export function QuickAddSheet() {
         balance: Math.round((total - perMonth) * 100) / 100,
         paidInstallments: 1,
         firstDueDate: nextDue,
+        nextStatement: followingStatement(card, convertedOn),
       })
       showToast(message, 'success', done ? { label: 'Undo', onClick: () => undoInstallment(done.original, done.first, id) } : undefined)
     } else {
       setLiabilities([...(data.liabilities ?? []), plan])
-      showToast(message, 'success', { label: 'Undo', onClick: () => removeLiability(id) })
+      showToast(message, 'success', { label: 'Undo', onClick: () => undoNewPlan(id) })
     }
     setOpen(false)
   }

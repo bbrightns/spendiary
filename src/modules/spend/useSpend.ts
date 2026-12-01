@@ -11,7 +11,7 @@ import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, balanceAdjustment, cardBill, du
 import { availableCredit } from './credit'
 import { accountLabel } from './accountRemoval'
 import { moveMoney } from './moveMoney'
-import { isCardBilled } from './cardInstallments'
+import { dropPlanInstallments, isCardBilled, payOffOnCard, removeNewPlan, undoPayOff } from './cardInstallments'
 
 export type SpendTxnInput = Omit<SpendTransaction, 'id' | 'createdAt' | 'updatedAt' | 'tags'>
 
@@ -112,9 +112,11 @@ export function convertToInstallmentData(d: SpendiaryData, txnId: string, plan: 
 }
 
 /** Undo convertToInstallmentData: the charge is back on the card, installment 1 and the plan are gone. */
-export function undoInstallmentData(d: SpendiaryData, txn: SpendTransaction, first: SpendTransaction, planId: string): SpendiaryData {
+export function undoInstallmentData(prev: SpendiaryData, txn: SpendTransaction, first: SpendTransaction, planId: string): SpendiaryData {
+  if ((prev.spendTransactions ?? []).some((t) => t.id === txn.id)) return prev
+  // Installments the card billed since go too
+  const d = dropPlanInstallments(prev, planId)
   const list = d.spendTransactions ?? []
-  if (list.some((t) => t.id === txn.id)) return d
   const firstLogged = list.some((t) => t.id === first.id)
   return {
     ...d,
@@ -357,6 +359,22 @@ export function useSpend() {
   }
 
   /** Turn a logged card charge into an installment plan, installment 1 in its place; returns what undoInstallment needs. */
+  /** Close a card plan early, everything left on the card; returns its Undo */
+  function payOffPlan(loanId: string): (() => void) | undefined {
+    const before = (data.liabilities ?? []).find((l) => l.id === loanId)
+    const today = localDateStr()
+    const now = new Date().toISOString()
+    const { txn } = payOffOnCard(data, loanId, today, now)
+    if (!before || !txn) return undefined
+    setData((prev) => payOffOnCard(prev, loanId, today, now).data)
+    return () => setData((prev) => undoPayOff(prev, before, txn))
+  }
+
+  /** Undo adding an installment plan: it goes, with any installment already billed for it */
+  function undoNewPlan(planId: string) {
+    setData((prev) => removeNewPlan(prev, planId))
+  }
+
   function convertToInstallment(txnId: string, plan: Liability): { original: SpendTransaction; first: SpendTransaction } | undefined {
     const original = (data.spendTransactions ?? []).find((t) => t.id === txnId)
     if (!original) return undefined
@@ -589,6 +607,8 @@ export function useSpend() {
     removeTransaction,
     convertToInstallment,
     undoInstallment,
+    undoNewPlan,
+    payOffPlan,
     patchTransactions,
     setBillStatement,
     clearTransactions,

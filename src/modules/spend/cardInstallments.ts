@@ -206,3 +206,21 @@ export function undoPayOff(d: SpendiaryData, before: Liability, txn: SpendTransa
     liabilities: (d.liabilities ?? []).map((x) => (x.id === before.id ? before : x)),
   }
 }
+
+/** Take every installment the app posted for a plan back off its card (for an Undo of the plan itself) */
+export function dropPlanInstallments(d: SpendiaryData, planId: string): SpendiaryData {
+  const list = d.spendTransactions ?? []
+  const posted = list.filter((t) => t.liabilityId === planId && t.id.startsWith(`inst-${planId}-`))
+  if (posted.length === 0) return d
+  return {
+    ...d,
+    ...moveMoney(d, posted.map((t) => [t, -1])),
+    spendTransactions: list.filter((t) => !posted.includes(t)),
+  }
+}
+
+/** Undo adding a plan: it goes, with anything already posted for it */
+export function removeNewPlan(d: SpendiaryData, planId: string): SpendiaryData {
+  const next = dropPlanInstallments(d, planId)
+  return { ...next, liabilities: (next.liabilities ?? []).filter((l) => l.id !== planId) }
+}
