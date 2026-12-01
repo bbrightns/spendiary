@@ -1110,6 +1110,8 @@ export function isLiabilityFirstDueNextMonth(l: Liability, now: Date = new Date(
 /** Check whether a liability has a pending action/payment required in the current month */
 export function isLiabilityActionableThisMonth(l: Liability, now: Date = new Date()): boolean {
   if (l.balance <= 0) return false
+  // Billed to a card by the app: it's paid with the card bill, not on its own
+  if (l.nextStatement) return false
   const hasPayment = (l.monthlyPayment && l.monthlyPayment > 0) || l.isInstallment || l.category === 'installment'
   if (!hasPayment) return false
   if (l.isInstallment && l.totalInstallments && (l.paidInstallments ?? 0) >= l.totalInstallments) return false

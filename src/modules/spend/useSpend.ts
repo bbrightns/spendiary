@@ -7,9 +7,11 @@ import { newId } from '../../lib/id'
 import type { CashAccount, Liability, SpendCard, SpendCustomCategory, SpendGoal, SpendRecurring, SpendSettings, SpendTransaction, SpendiaryData } from '../../lib/types'
 import { SPEND_CATEGORIES } from './categories'
 import { investTransactions } from './invest'
-import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, applyToBalances, balanceAdjustment, cardBill, dueRecurring, parseTags, recurringNote, renameInList, renameSubOn, sortTxns, spendWallets } from './logic'
+import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, balanceAdjustment, cardBill, dueRecurring, parseTags, recurringNote, renameInList, renameSubOn, sortTxns, spendWallets } from './logic'
 import { availableCredit } from './credit'
-import { accountLabel, trackRemovedMoves } from './accountRemoval'
+import { accountLabel } from './accountRemoval'
+import { moveMoney } from './moveMoney'
+import { isCardBilled } from './cardInstallments'
 
 export type SpendTxnInput = Omit<SpendTransaction, 'id' | 'createdAt' | 'updatedAt' | 'tags'>
 
@@ -63,21 +65,6 @@ export function recurringInput(rec: SpendRecurring): SpendTxnInput {
     time: localTimeStr(now),
     note: recurringNote(rec),
   }
-}
-
-/**
- * Wallet and card balances after adding (1) or taking back (−1) these transactions. Money a change
- * would move on a deleted account is kept with its saved name, for an undo of the delete.
- */
-function moveMoney(d: SpendiaryData, moves: [SpendTransaction, 1 | -1][]): Pick<SpendiaryData, 'cashAccounts' | 'spendCards' | 'spendSettings'> {
-  let balances = { cashAccounts: d.cashAccounts ?? [], spendCards: d.spendCards ?? [] }
-  const before = d.spendSettings?.removedAccounts
-  let removed = before
-  for (const [txn, sign] of moves) {
-    balances = applyToBalances(balances, txn, sign)
-    removed = trackRemovedMoves(removed, txn, sign)
-  }
-  return { ...balances, ...(removed !== before ? { spendSettings: { ...d.spendSettings, removedAccounts: removed } } : {}) }
 }
 
 /**
@@ -146,6 +133,9 @@ export function loanPaymentOf(d: SpendiaryData, txn: SpendTransaction): Liabilit
   if (!txn.liabilityId) return undefined
   const loan = (d.liabilities ?? []).find((l) => l.id === txn.liabilityId)
   if (!loan || (loan.paidInstallments ?? 0) <= 0) return undefined
+  // A card-billed plan's installment was billed by the bank: deleting the entry (a copy from a statement
+  // import, say) takes it off the card, the plan stays where it is
+  if (isCardBilled(loan)) return undefined
   return !loan.lastPaidDate || loan.lastPaidDate === txn.date ? loan : undefined
 }
 
