@@ -1142,6 +1142,15 @@ export function getLiabilityDueStatus(l: Liability, now: Date = new Date()): Lia
     }
   }
 
+  // Billed to a card: it's paid with the card bill
+  if (l.nextStatement) {
+    return {
+      status: 'pending',
+      label: 'On card bill',
+      badgeClass: 'bg-surface-muted text-ink-muted border border-line/40',
+    }
+  }
+
   if (isPaidThisMonth) {
     return {
       status: 'paid',
