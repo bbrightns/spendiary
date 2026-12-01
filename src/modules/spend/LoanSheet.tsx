@@ -165,7 +165,9 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
     const startDate = billCard ? form.startDate || today : existing?.startDate
     // Which statement the card bills the next installment on: where it already was, unless the card
     // or the purchase day changed; then picked again, never on a statement that already holds one
-    const sameSchedule = !!existing?.nextStatement && existing.payFromId === billCard?.id && existing.startDate === startDate
+    // (a plan moved over from Pay has no purchase day saved; the form shows its added day for it)
+    const sameSchedule =
+      !!existing?.nextStatement && existing.payFromId === billCard?.id && (existing.startDate ?? existing.createdAt ?? today) === startDate
     const nextStatement = !billCard
       ? undefined
       : sameSchedule

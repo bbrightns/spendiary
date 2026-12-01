@@ -78,6 +78,12 @@ describe('syncCardInstallments', () => {
     expect(d.liabilities?.[0]).toMatchObject({ balance: 0, paidInstallments: 3 })
   })
 
+  it('leaves the data as it is when a card\'s days are unreadable, so it never posts forever', () => {
+    const broken = { ...card, statementDay: Number.NaN }
+    const d = data([plan({ nextStatement: '2026-10-25' })], [], [broken])
+    expect(syncCardInstallments(d, '2026-12-01')).toBe(d)
+  })
+
   it('leaves a plan alone when its card is gone', () => {
     const d = data([plan({ nextStatement: '2026-10-25' })], [], [])
     expect(syncCardInstallments(d, '2026-12-01')).toBe(d)

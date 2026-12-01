@@ -358,7 +358,6 @@ export function useSpend() {
     return count
   }
 
-  /** Turn a logged card charge into an installment plan, installment 1 in its place; returns what undoInstallment needs. */
   /** Close a card plan early, everything left on the card; returns its Undo */
   function payOffPlan(loanId: string): (() => void) | undefined {
     const before = (data.liabilities ?? []).find((l) => l.id === loanId)
@@ -375,6 +374,7 @@ export function useSpend() {
     setData((prev) => removeNewPlan(prev, planId))
   }
 
+  /** Turn a logged card charge into an installment plan, installment 1 in its place; returns what undoInstallment needs. */
   function convertToInstallment(txnId: string, plan: Liability): { original: SpendTransaction; first: SpendTransaction } | undefined {
     const original = (data.spendTransactions ?? []).find((t) => t.id === txnId)
     if (!original) return undefined

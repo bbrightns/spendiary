@@ -16,6 +16,8 @@ import { moveMoney } from './moveMoney'
 
 type Cycle = Pick<SpendCard, 'statementDay' | 'dueDay'>
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
 /** Billed to a card by the app, not paid by hand */
 export const isCardBilled = (l: Pick<Liability, 'nextStatement'>): boolean => !!l.nextStatement
 
@@ -26,12 +28,6 @@ export function billingCard<C extends Pick<SpendCard, 'id'>>(l: Liability, cards
 
 /** Id of the transaction for installment `n` of a plan */
 export const installmentTxnId = (loanId: string, n: number) => `inst-${loanId}-${n}`
-
-/** A transaction the app posted (or a conversion logged) for a card-billed plan */
-export function isBilledInstallment(t: Pick<SpendTransaction, 'liabilityId'>, loans: Liability[]): boolean {
-  if (!t.liabilityId) return false
-  return loans.some((l) => l.id === t.liabilityId && isCardBilled(l))
-}
 
 /**
  * Which statement a card plan's next installment bills on.
@@ -114,18 +110,23 @@ export function syncCardInstallments(d: SpendiaryData, today: string, now = new 
   const have = new Set(txns.map((t) => t.id))
   const added: SpendTransaction[] = []
   const starting = new Set(plansToStart(d).map((l) => l.id))
+  let changed = false
 
   const liabilities = (d.liabilities ?? []).map((orig) => {
     let l = orig
     if (starting.has(l.id)) {
       const card = cards.find((c) => c.id === l.payFromId)!
       l = { ...l, nextStatement: resumeStatement(l, card, txns, today), dueDay: card.dueDay }
+      changed = true
     }
     const card = billingCard(l, cards)
     if (!card) return l
     // A guard against a statement that never moves on (bad card settings); 20 years of statements
     for (let i = 0; i < 240 && !isLoanDone(l) && l.nextStatement! <= today; i++) {
       const statement = l.nextStatement!
+      const following = followingStatement(card, statement)
+      // A statement that doesn't move on (unreadable card days) would post forever: leave it
+      if (!ISO_DATE.test(following) || following <= statement) break
       const n = (l.paidInstallments ?? 0) + 1
       const amount = Math.min(loanPaymentAmount(l), roundMoney(l.balance))
       const id = installmentTxnId(l.id, n)
@@ -139,12 +140,14 @@ export function syncCardInstallments(d: SpendiaryData, today: string, now = new 
         paidInstallments: n,
         lastPaidDate: statement,
         lastPaidAmount: amount,
-        nextStatement: followingStatement(card, statement),
+        nextStatement: following,
         updatedAt: today,
       }
+      changed = true
     }
     return l
   })
+  if (!changed) return d
 
   return {
     ...d,

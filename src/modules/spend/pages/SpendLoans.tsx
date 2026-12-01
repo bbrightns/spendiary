@@ -26,7 +26,11 @@ const dayMonth = (iso: string) => {
 function shortStatus(l: Liability, cardName?: string): { text: string; tone: string } {
   if (isLoanDone(l)) return { text: 'Paid off', tone: 'text-gain-ink' }
   // Billed by the card on its statement day, paid with the card bill
-  if (l.nextStatement) return { text: `${cardName ? `On ${cardName}` : 'On card'} · next ${dayMonth(l.nextStatement)}`, tone: 'text-ink-muted' }
+  if (l.nextStatement) {
+    // Its card was deleted: nothing bills it until the card is back or another way to pay is picked
+    if (!cardName) return { text: 'Card removed · open to pick how to pay', tone: 'text-warn-ink' }
+    return { text: `On ${cardName} · next ${dayMonth(l.nextStatement)}`, tone: 'text-ink-muted' }
+  }
   const s = getLiabilityDueStatus(l)
   const day = l.dueDay ? ordinal(l.dueDay) : ''
   switch (s.status) {
