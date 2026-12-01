@@ -10,7 +10,9 @@ import type { DebtCategory, Liability } from '../../lib/types'
 import { DebtCategoryIcon } from './DebtCategoryIcon'
 import { NOT_TRACKED, PayMethodPicker } from './PayMethodPicker'
 import { useSpend } from './useSpend'
-import { firstInstallmentDue } from './loans'
+import { firstInstallmentDue, isLoanDone } from './loans'
+import { isCardBilled, resumeStatement, startStatement } from './cardInstallments'
+import { Button } from '../../components/ui/Button'
 import { FieldWrap } from '../../components/ui/Field'
 import { fieldClass } from '../../components/ui/fieldClasses'
 
@@ -71,6 +73,7 @@ const blank = {
   total: '10',
   paid: '0',
   dueDay: '',
+  startDate: '',
   payFromId: NOT_TRACKED,
   lender: '',
   rate: '',
@@ -88,7 +91,7 @@ interface Props {
 /** Add or edit a loan or installment plan: the few things that matter up front, the rest folded away. */
 export function LoanSheet({ open, loanId, onClose }: Props) {
   const { data, setLiabilities, removeLiability } = useData()
-  const { methods, cards, settings } = useSpend()
+  const { methods, cards, settings, transactions, payOffPlan } = useSpend()
   const { showToast } = useToast()
   const [form, setForm] = useState(blank)
   const [more, setMore] = useState(false)
@@ -113,13 +116,14 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
               total: str(l.totalInstallments),
               paid: l.paidInstallments !== undefined ? String(l.paidInstallments) : '',
               dueDay: str(l.dueDay),
+              startDate: l.startDate ?? l.createdAt ?? localDateStr(),
               payFromId: l.payFromId && methods.some((m) => m.id === l.payFromId) ? l.payFromId : NOT_TRACKED,
               lender: l.lender ?? '',
               rate: str(l.interestRate),
               original: str(l.originalBalance),
               note: l.note ?? '',
             }
-          : blank,
+          : { ...blank, startDate: localDateStr() },
       )
       setMore(!!l && !!(l.lender || l.interestRate || l.note || (l.category !== 'installment' && l.totalInstallments)))
     }
@@ -127,6 +131,8 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
 
   const set = (key: keyof typeof blank) => (v: string) => setForm((f) => ({ ...f, [key]: v }))
   const installment = form.kind === 'installment'
+  // An installment on a card is billed by the card each statement day: no due day or Pay of its own
+  const formCard = installment ? cards.find((c) => c.id === form.payFromId) : undefined
   const owed = num(form.owed)
   const left = Math.max(1, num(form.total) - num(form.paid))
   // What a payment comes to when no monthly amount is set: the balance over the payments left
@@ -150,11 +156,25 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
   const save = () => {
     if (!canSave) return
     const today = localDateStr()
-    const billCard = installment ? cards.find((c) => c.id === form.payFromId) : undefined
-    // No due day typed for an installment on a card: it's due when the card bill is
-    const due = form.dueDay ? Math.min(31, Math.max(1, Math.round(num(form.dueDay)))) : billCard?.dueDay
+    const billCard = formCard
+    // An installment on a card is due with the card bill
+    const due = billCard ? billCard.dueDay : form.dueDay ? Math.min(31, Math.max(1, Math.round(num(form.dueDay)))) : undefined
     // A payment count can sit on any debt (a car loan's 60 terms), not only installments
     const total = num(form.total) > 0 ? Math.round(num(form.total)) : undefined
+    const paid = total ? Math.min(total, Math.max(0, Math.round(num(form.paid)))) : 0
+    const startDate = billCard ? form.startDate || today : existing?.startDate
+    // Which statement the card bills the next installment on: where it already was, unless the card
+    // or the purchase day changed; then picked again, never on a statement that already holds one
+    // (a plan moved over from Pay has no purchase day saved; the form shows its added day for it)
+    const sameSchedule =
+      !!existing?.nextStatement && existing.payFromId === billCard?.id && (existing.startDate ?? existing.createdAt ?? today) === startDate
+    const nextStatement = !billCard
+      ? undefined
+      : sameSchedule
+        ? existing!.nextStatement
+        : existing
+          ? resumeStatement({ ...existing, payFromId: billCard.id, paidInstallments: paid, startDate, firstDueDate: undefined }, billCard, transactions, today)
+          : startStatement(billCard, { startDate, paid, today })
     const loan: Liability = {
       // Keep what this form doesn't show (payment history, last paid date…) so editing never resets it
       ...existing,
@@ -166,8 +186,10 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
       dueDay: due,
       isInstallment: installment || total ? true : undefined,
       totalInstallments: total,
-      paidInstallments: total ? Math.min(total, Math.max(0, Math.round(num(form.paid)))) : undefined,
+      paidInstallments: total ? paid : undefined,
       payFromId: form.payFromId || undefined,
+      startDate,
+      nextStatement,
       // A new installment on a card is first due after the card's next statement, like one from Quick add
       firstDueDate:
         existing?.firstDueDate ??
@@ -177,12 +199,20 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
       originalBalance: num(form.original) > 0 ? num(form.original) : existing?.originalBalance ?? owed,
       note: form.note.trim() || undefined,
       // A new loan whose due day has already passed this month starts next month
-      firstPaymentMonth: existing ? existing.firstPaymentMonth : due !== undefined && due < new Date().getDate() ? 'next' : undefined,
+      firstPaymentMonth: existing || billCard ? existing?.firstPaymentMonth : due !== undefined && due < new Date().getDate() ? 'next' : undefined,
       createdAt: existing?.createdAt ?? today,
       updatedAt: today,
     }
     setLiabilities(existing ? loans.map((l) => (l.id === existing.id ? loan : l)) : [...loans, loan])
     showToast(existing ? `Updated ${loan.name}` : `Added ${loan.name}`)
+    onClose()
+  }
+
+  // The bank bills what's left on the next statement; Undo puts the plan back
+  const payOff = () => {
+    if (!existing) return
+    const undo = payOffPlan(existing.id)
+    showToast(`${existing.name} paid off · ${thb(existing.balance)} on the card`, 'success', undo ? { label: 'Undo', onClick: undo } : undefined)
     onClose()
   }
 
@@ -274,15 +304,21 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
               </div>
             </FieldWrap>
           )}
-          <FieldWrap label="Due day" hint="1–31">
-            <input
-              inputMode="numeric"
-              value={form.dueDay}
-              onChange={(e) => set('dueDay')(e.target.value.replace(/\D/g, '').slice(0, 2))}
-              placeholder="25"
-              className={inputClass}
-            />
-          </FieldWrap>
+          {formCard ? (
+            <FieldWrap label="Bought on">
+              <input type="date" max={localDateStr()} value={form.startDate} onChange={(e) => set('startDate')(e.target.value)} className={inputClass} />
+            </FieldWrap>
+          ) : (
+            <FieldWrap label="Due day" hint="1–31">
+              <input
+                inputMode="numeric"
+                value={form.dueDay}
+                onChange={(e) => set('dueDay')(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                placeholder="25"
+                className={inputClass}
+              />
+            </FieldWrap>
+          )}
         </div>
 
         <PayMethodPicker
@@ -295,8 +331,24 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
           allowNone
         />
         <p className="-mt-3 text-xs text-ink-muted">
-          {installment ? 'Pay starts from this one. Pick the card if the installment is billed to it.' : 'Pay starts from this one.'}
+          {formCard
+            ? `Each payment goes on ${formCard.name}'s bill on its statement day, so you pay it with the card bill.`
+            : installment
+              ? 'Pay starts from this one. Pick the card if the installment is billed to it.'
+              : 'Pay starts from this one.'}
         </p>
+
+        {existing && isCardBilled(existing) && !isLoanDone(existing) && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-ink">Pay off early</span>
+              <span className="block text-xs text-ink-muted">Puts the {thb(existing.balance)} left on the card's next bill</span>
+            </span>
+            <Button size="sm" variant="secondary" onClick={payOff} className="shrink-0">
+              Pay off
+            </Button>
+          </div>
+        )}
 
         <div className="rounded-2xl border border-line">
           <button

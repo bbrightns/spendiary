@@ -1110,6 +1110,8 @@ export function isLiabilityFirstDueNextMonth(l: Liability, now: Date = new Date(
 /** Check whether a liability has a pending action/payment required in the current month */
 export function isLiabilityActionableThisMonth(l: Liability, now: Date = new Date()): boolean {
   if (l.balance <= 0) return false
+  // Billed to a card by the app: it's paid with the card bill, not on its own
+  if (l.nextStatement) return false
   const hasPayment = (l.monthlyPayment && l.monthlyPayment > 0) || l.isInstallment || l.category === 'installment'
   if (!hasPayment) return false
   if (l.isInstallment && l.totalInstallments && (l.paidInstallments ?? 0) >= l.totalInstallments) return false
@@ -1137,6 +1139,15 @@ export function getLiabilityDueStatus(l: Liability, now: Date = new Date()): Lia
       status: 'completed',
       label: 'Fully paid',
       badgeClass: 'bg-gain/10 text-gain-ink border border-gain/20',
+    }
+  }
+
+  // Billed to a card: it's paid with the card bill
+  if (l.nextStatement) {
+    return {
+      status: 'pending',
+      label: 'On card bill',
+      badgeClass: 'bg-surface-muted text-ink-muted border border-line/40',
     }
   }
 

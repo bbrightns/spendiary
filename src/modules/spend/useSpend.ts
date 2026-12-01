@@ -7,9 +7,11 @@ import { newId } from '../../lib/id'
 import type { CashAccount, Liability, SpendCard, SpendCustomCategory, SpendGoal, SpendRecurring, SpendSettings, SpendTransaction, SpendiaryData } from '../../lib/types'
 import { SPEND_CATEGORIES } from './categories'
 import { investTransactions } from './invest'
-import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, applyToBalances, balanceAdjustment, cardBill, dueRecurring, parseTags, recurringNote, renameInList, renameSubOn, sortTxns, spendWallets } from './logic'
+import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, balanceAdjustment, cardBill, dueRecurring, parseTags, recurringNote, renameInList, renameSubOn, sortTxns, spendWallets } from './logic'
 import { availableCredit } from './credit'
-import { accountLabel, trackRemovedMoves } from './accountRemoval'
+import { accountLabel } from './accountRemoval'
+import { moveMoney } from './moveMoney'
+import { dropPlanInstallments, isCardBilled, payOffOnCard, removeNewPlan, undoPayOff } from './cardInstallments'
 
 export type SpendTxnInput = Omit<SpendTransaction, 'id' | 'createdAt' | 'updatedAt' | 'tags'>
 
@@ -66,21 +68,6 @@ export function recurringInput(rec: SpendRecurring): SpendTxnInput {
 }
 
 /**
- * Wallet and card balances after adding (1) or taking back (−1) these transactions. Money a change
- * would move on a deleted account is kept with its saved name, for an undo of the delete.
- */
-function moveMoney(d: SpendiaryData, moves: [SpendTransaction, 1 | -1][]): Pick<SpendiaryData, 'cashAccounts' | 'spendCards' | 'spendSettings'> {
-  let balances = { cashAccounts: d.cashAccounts ?? [], spendCards: d.spendCards ?? [] }
-  const before = d.spendSettings?.removedAccounts
-  let removed = before
-  for (const [txn, sign] of moves) {
-    balances = applyToBalances(balances, txn, sign)
-    removed = trackRemovedMoves(removed, txn, sign)
-  }
-  return { ...balances, ...(removed !== before ? { spendSettings: { ...d.spendSettings, removedAccounts: removed } } : {}) }
-}
-
-/**
  * Installment 1 of a converted charge: logged like a loan payment, in the charge's place. It goes on the
  * plan's card (the one picked when converting); a statement the charge was moved to belongs to its old card.
  */
@@ -125,9 +112,11 @@ export function convertToInstallmentData(d: SpendiaryData, txnId: string, plan: 
 }
 
 /** Undo convertToInstallmentData: the charge is back on the card, installment 1 and the plan are gone. */
-export function undoInstallmentData(d: SpendiaryData, txn: SpendTransaction, first: SpendTransaction, planId: string): SpendiaryData {
+export function undoInstallmentData(prev: SpendiaryData, txn: SpendTransaction, first: SpendTransaction, planId: string): SpendiaryData {
+  if ((prev.spendTransactions ?? []).some((t) => t.id === txn.id)) return prev
+  // Installments the card billed since go too
+  const d = dropPlanInstallments(prev, planId)
   const list = d.spendTransactions ?? []
-  if (list.some((t) => t.id === txn.id)) return d
   const firstLogged = list.some((t) => t.id === first.id)
   return {
     ...d,
@@ -146,6 +135,9 @@ export function loanPaymentOf(d: SpendiaryData, txn: SpendTransaction): Liabilit
   if (!txn.liabilityId) return undefined
   const loan = (d.liabilities ?? []).find((l) => l.id === txn.liabilityId)
   if (!loan || (loan.paidInstallments ?? 0) <= 0) return undefined
+  // A card-billed plan's installment was billed by the bank: deleting the entry (a copy from a statement
+  // import, say) takes it off the card, the plan stays where it is
+  if (isCardBilled(loan)) return undefined
   return !loan.lastPaidDate || loan.lastPaidDate === txn.date ? loan : undefined
 }
 
@@ -364,6 +356,22 @@ export function useSpend() {
     const count = (data.spendTransactions ?? []).length
     setData(clearTransactionsData)
     return count
+  }
+
+  /** Close a card plan early, everything left on the card; returns its Undo */
+  function payOffPlan(loanId: string): (() => void) | undefined {
+    const before = (data.liabilities ?? []).find((l) => l.id === loanId)
+    const today = localDateStr()
+    const now = new Date().toISOString()
+    const { txn } = payOffOnCard(data, loanId, today, now)
+    if (!before || !txn) return undefined
+    setData((prev) => payOffOnCard(prev, loanId, today, now).data)
+    return () => setData((prev) => undoPayOff(prev, before, txn))
+  }
+
+  /** Undo adding an installment plan: it goes, with any installment already billed for it */
+  function undoNewPlan(planId: string) {
+    setData((prev) => removeNewPlan(prev, planId))
   }
 
   /** Turn a logged card charge into an installment plan, installment 1 in its place; returns what undoInstallment needs. */
@@ -599,6 +607,8 @@ export function useSpend() {
     removeTransaction,
     convertToInstallment,
     undoInstallment,
+    undoNewPlan,
+    payOffPlan,
     patchTransactions,
     setBillStatement,
     clearTransactions,

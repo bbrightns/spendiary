@@ -23,6 +23,8 @@ import { applyImport, prepareImport } from './actions/importPortfolio'
 import { applyPreferences, downloadBackup, makeBackup, parseBackup, readPreferences } from './backup'
 import { STORAGE_KEYS, clearPersonalTraces } from '../lib/storageKeys'
 import { reconcileAccounts } from '../modules/spend/accountRemoval'
+import { needsInstallmentSync, syncCardInstallments } from '../modules/spend/cardInstallments'
+import { localDateStr } from '../lib/format'
 
 /** Result returned by importData — UI can react to success/error */
 export type ImportResult =
@@ -239,6 +241,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
     syncStatus, setSyncStatus, dataReady, loadError, syncConflict, needsRefresh, lastSyncedAt, updateLastSynced,
     retryLoad, pushNow, syncReady, lastSynced,
   } = useCloudSync(user, data, setDataState)
+
+  // Card installments post themselves on each statement day (modules/spend/cardInstallments.ts).
+  // Checked on load, after any change, when the app comes back to the front, and hourly for a new day.
+  const [today, setToday] = useState(localDateStr)
+  useEffect(() => {
+    const tick = () => setToday(localDateStr())
+    document.addEventListener('visibilitychange', tick)
+    const timer = window.setInterval(tick, 60 * 60 * 1000)
+    return () => {
+      document.removeEventListener('visibilitychange', tick)
+      window.clearInterval(timer)
+    }
+  }, [])
+  useEffect(() => {
+    // Not before the cloud data is in, and never over data this device mustn't save
+    if (!dataReady || needsRefresh || syncConflict || !needsInstallmentSync(data, today)) return
+    setDataState((prev) => {
+      const next = syncCardInstallments(prev, today)
+      return next === prev ? prev : { ...next, lastUpdatedAt: Date.now() }
+    })
+  }, [data, dataReady, needsRefresh, syncConflict, today])
 
   // Mirror of current data as a ref so callbacks can read it without
   // capturing a stale closure.

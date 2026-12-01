@@ -371,6 +371,14 @@ export interface Liability {
   firstDueDate?: string
   /** Original total cost/balance of the installment purchase (used for progress tracking) */
   originalBalance?: number
+  /** YYYY-MM-DD the installment was bought (card installments) */
+  startDate?: string
+  /**
+   * Card installments the app bills by itself: the statement closing date (YYYY-MM-DD) the next
+   * installment posts on. Each installment is charged to the card (`payFromId`) on its statement day,
+   * as the bank does, so there's no Pay for it: it is paid with the card bill. Unset: paid by hand.
+   */
+  nextStatement?: string
 }
 
 export type SpendTxnType = 'expense' | 'income' | 'transfer'

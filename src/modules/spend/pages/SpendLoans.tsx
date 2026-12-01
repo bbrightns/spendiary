@@ -17,9 +17,20 @@ import { LoanSheet } from '../LoanSheet'
 
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`
 
+const dayMonth = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
 /** Short status for a row: the Invest side's labels are written for a wide table. */
-function shortStatus(l: Liability): { text: string; tone: string } {
+function shortStatus(l: Liability, cardName?: string): { text: string; tone: string } {
   if (isLoanDone(l)) return { text: 'Paid off', tone: 'text-gain-ink' }
+  // Billed by the card on its statement day, paid with the card bill
+  if (l.nextStatement) {
+    // Its card was deleted: nothing bills it until the card is back or another way to pay is picked
+    if (!cardName) return { text: 'Card removed · open to pick how to pay', tone: 'text-warn-ink' }
+    return { text: `On ${cardName} · next ${dayMonth(l.nextStatement)}`, tone: 'text-ink-muted' }
+  }
   const s = getLiabilityDueStatus(l)
   const day = l.dueDay ? ordinal(l.dueDay) : ''
   switch (s.status) {
@@ -50,6 +61,7 @@ export function SpendLoansPage() {
   }, [params, setParams])
 
   const all = useMemo(() => data.liabilities ?? [], [data.liabilities])
+  const cards = data.spendCards ?? []
   const active = all.filter((l) => !isLoanDone(l))
   const done = all.filter(isLoanDone)
   const owed = active.reduce((s, l) => s + (Number(l.balance) || 0), 0)
@@ -58,7 +70,7 @@ export function SpendLoansPage() {
   const monthsLeft = Math.max(0, ...active.filter((l) => l.isInstallment && l.totalInstallments).map((l) => l.totalInstallments! - (l.paidInstallments ?? 0)))
 
   const row = (l: Liability) => {
-    const status = shortStatus(l)
+    const status = shortStatus(l, cards.find((c) => c.id === l.payFromId)?.name)
     const progress = loanProgress(l)
     const canPay = isLiabilityActionableThisMonth(l)
     const steps = l.isInstallment && l.totalInstallments ? `${l.paidInstallments ?? 0}/${l.totalInstallments}` : null
@@ -108,7 +120,7 @@ export function SpendLoansPage() {
       <PageHeader
         eyebrow="Spend"
         title="Loans & installments"
-        subtitle="What you owe and pay back each month. Pay takes it from a wallet and updates the loan in one go."
+        subtitle="What you owe and pay back each month. Installments on a card go on its bill by themselves; Pay takes the rest from a wallet."
         action={all.length > 0 ? <AddButton onClick={() => setSheet({ open: true, id: null })} label="Add" /> : undefined}
       />
 

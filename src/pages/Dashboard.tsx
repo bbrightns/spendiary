@@ -388,7 +388,8 @@ export function Dashboard() {
                             {isInst && totalInst > 0 && <span className="tnum">{paidInst}/{totalInst} terms</span>}
                           </div>
 
-                          {(l.monthlyPayment || isInst) && (
+                          {/* A card-billed installment is paid with the card bill: no Pay of its own */}
+                          {(l.monthlyPayment || isInst) && (!l.nextStatement || dueInfo.status === 'completed') && (
                             <div className="shrink-0">
                               {dueInfo.status === 'completed' ? (
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-gain-ink">
