@@ -229,7 +229,31 @@ export function pairExisting(rows: ImportRow[], existing: MatchCandidate[], acco
       if (at >= 0) out.set(i, candidates!.splice(at, 1)[0])
     })
   }
+  // A card installment the app billed itself is dated its statement day, while the bank's line may carry
+  // any day of that cycle (often the purchase day): the same amount up to a cycle before counts as it
+  for (const [i, r] of rows.entries()) {
+    if (out.has(i)) continue
+    for (const candidates of pool.values()) {
+      const at = candidates.findIndex(
+        (e) => e.id.startsWith('inst-') && e.type === r.type && e.amount === r.amount && onAccount(e) && withinCycle(r.date, e.date),
+      )
+      if (at >= 0) {
+        out.set(i, candidates.splice(at, 1)[0])
+        break
+      }
+    }
+  }
   return out
+}
+
+/** `date` falls in the card cycle closing on `statement` (or a few days after, when the bank posts late) */
+function withinCycle(date: string, statement: string): boolean {
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d) / 86_400_000
+  }
+  const diff = day(statement) - day(date)
+  return diff >= -3 && diff < 31
 }
 
 /** Turn CSV rows into transactions; rows without a date or amount are counted as skipped. */

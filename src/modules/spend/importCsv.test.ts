@@ -108,6 +108,15 @@ describe('pairExisting', () => {
     expect(pairExisting([row({ time: '20:00' })], [entry('a', { time: '19:00' })]).size).toBe(0)
     expect(ids(pairExisting([row({ time: '19:00' })], [entry('a', { time: '19:00' })]))).toEqual([[0, 'a']])
   })
+  it("finds a card installment the app billed on its statement day under the bank's own date", () => {
+    const billed = entry('inst-p1-3', { date: '2026-11-25', amount: 4_632 })
+    expect(ids(pairExisting([row({ date: '2026-11-08', amount: 4_632 })], [billed], 'w'))).toEqual([[0, 'inst-p1-3']])
+    // another cycle, or another amount, is a different charge
+    expect(pairExisting([row({ date: '2026-10-20', amount: 4_632 })], [billed]).size).toBe(0)
+    expect(pairExisting([row({ date: '2026-11-08', amount: 4_000 })], [billed]).size).toBe(0)
+    // only the app's own installments get the wider window
+    expect(pairExisting([row({ date: '2026-11-08', amount: 4_632 })], [entry('x', { date: '2026-11-25', amount: 4_632 })]).size).toBe(0)
+  })
   it('uses each entry once, so extra rows stay unpaired', () => {
     expect(ids(pairExisting([row({}), row({}), row({ amount: 60 })], [entry('only')]))).toEqual([[0, 'only']])
   })
