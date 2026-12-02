@@ -262,11 +262,14 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   const marketPrice = holding && hasRealPrice(holding) && holding.price > 0 ? holding.price : null
   const stockMarketThb = liveStockPrice && fxRateNum > 0 ? liveStockPrice * fxRateNum : marketPrice
 
-  /** "฿108,519 / BTC is 90% below the market price (฿3,400,000). Check the sats?" */
-  function gapWarning(paid: number, market: number | null, unit: string, field: string): string | undefined {
+  /**
+   * "฿108,519 / BTC is 90% below the market price (฿3,400,000). Check the sats?"
+   * Funds have no live NAV, so their reference is only the last NAV logged, and it says so.
+   */
+  function gapWarning(paid: number, market: number | null, unit: string, field: string, reference = 'the market price'): string | undefined {
     const gap = priceGap(paid, market)
     if (gap === null || market === null) return undefined
-    return `${thb(paid)} ${unit} is ${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? 'below' : 'above'} the market price (${thb(market)}). Check the ${field}?`
+    return `${thb(paid)} ${unit} is ${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? 'below' : 'above'} ${reference} (${thb(market)}). Check the ${field}?`
   }
 
   const valid = isStock
@@ -629,7 +632,7 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
               paid={thb(amountThbNum)}
               got={hasValidFund ? `${fmtNum(fundUnitsNum, 4)} units` : undefined}
               total={`${fmtNum(hasValidFund ? fundNewTotalUnits : fundCurrentUnits, 4)} units`}
-              warning={hasValidFund ? gapWarning(fundImpliedNav, marketPrice, '/ unit', 'units') : undefined}
+              warning={hasValidFund ? gapWarning(fundImpliedNav, marketPrice, '/ unit', 'units', 'the last NAV you logged') : undefined}
               details={[
                 { label: 'NAV this buy', value: hasValidFund ? `฿${fmtNum(fundImpliedNav, 4)} / unit` : '—' },
                 { label: 'Average cost', value: hasValidFund ? `฿${fmtNum(fundNewAvgCostThb, 4)} / unit` : fundCurrentUnits > 0 ? `฿${fmtNum(fundCurrentThbInvested / fundCurrentUnits, 4)} / unit` : '—' },
