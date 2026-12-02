@@ -9,6 +9,7 @@ import { useData } from '../../store/DataContext'
 import { localDateStr, localTimeStr, money, thb, thbExact, thbSigned } from '../../lib/format'
 import type { Liability, SpendSettings, SpendTransaction, SpendTxnType } from '../../lib/types'
 import { categoriesFor, getCategory } from './categories'
+import { notePlaceholder } from './notePlaceholder'
 import { bigExpenseRule, canConvertCharge, doneWord, followingStatement, inPeriod, isBigExpense, isNearCutoff, noteTitle, periodFor, statementFor, walletOverdraw } from './logic'
 import { TYPE_ACTIVE } from './tones'
 import { useSpend, type PayMethod } from './useSpend'
@@ -604,7 +605,7 @@ export function QuickAddSheet() {
           )}
 
           {/* Note right after the category: it's filled in almost every time, so it sits before the account and date */}
-          <NoteField value={note} onChange={setNote} />
+          <NoteField value={note} onChange={setNote} placeholder={notePlaceholder(type, getCategory(categoryId), isPaidBack)} />
 
           {/* Pay with / into */}
           {type === 'transfer' ? (
