@@ -106,18 +106,20 @@ export function useChipFold(
   key: string,
   { keep, active = true }: { keep?: number; active?: boolean } = {},
 ): number[] | undefined {
-  const [shown, setShown] = useState<number[] | undefined>()
+  // Kept with the `key` it was measured for: right after the chips change, the last fold's indices
+  // point into the old list, so it is ignored until it is measured again (before paint)
+  const [fold, setFold] = useState<{ key: string; shown: number[] } | undefined>()
 
   useLayoutEffect(() => {
     const box = view.current
     const copy = measure.current
-    if (!box || !copy || !active) return setShown(undefined)
+    if (!box || !copy || !active) return setFold(undefined)
     const read = () => {
       const widths = Array.from(copy.querySelectorAll<HTMLElement>('[data-chip]'), (c) => c.offsetWidth)
       const more = copy.querySelector<HTMLElement>('[data-more]')?.offsetWidth ?? 0
       const add = copy.querySelector<HTMLElement>('[data-add]')?.offsetWidth ?? 0
       const next = foldChips(widths, box.clientWidth, { more, add, keep })
-      setShown((prev) => (prev && prev.join() === next.join() ? prev : next))
+      setFold((prev) => (prev && prev.key === key && prev.shown.join() === next.join() ? prev : { key, shown: next }))
     }
     read()
     const ro = new ResizeObserver(read)
@@ -127,5 +129,5 @@ export function useChipFold(
     return () => ro.disconnect()
   }, [view, measure, key, keep, active])
 
-  return shown
+  return fold && fold.key === key ? fold.shown : undefined
 }
