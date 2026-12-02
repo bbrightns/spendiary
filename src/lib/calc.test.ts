@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  looksSwapped,
   allocations,
   applyBuy,
   buyDayPassedThisPeriod,
@@ -444,5 +445,20 @@ describe('a due day the month does not have', () => {
   it('points at the last day of a short next month', () => {
     const next = debt({ dueDay: 30, firstDueDate: '2027-02-28', createdAt: '2027-01-31' })
     expect(getLiabilityDueStatus(next, at('2027-01-31'))).toMatchObject({ status: 'pending', daysLeft: 28, label: 'In 28 days (Feb 28)' })
+  })
+})
+
+describe('looksSwapped', () => {
+  it('flags units typed in place of the NAV', () => {
+    expect(looksSwapped(14000, 42.24, 41.37)).toBe(true)
+    expect(looksSwapped(100, 42, 41.37)).toBe(true)
+  })
+  it('passes a normal buy, even when the units happen to match the NAV', () => {
+    expect(looksSwapped(14000, 331.4205, 41.37)).toBe(false)
+    expect(looksSwapped(1700, 41.4, 41.37)).toBe(false)
+  })
+  it('stays quiet without a reference NAV', () => {
+    expect(looksSwapped(14000, 42, 0)).toBe(false)
+    expect(looksSwapped(14000, 42, undefined)).toBe(false)
   })
 })

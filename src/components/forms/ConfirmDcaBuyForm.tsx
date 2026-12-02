@@ -10,7 +10,7 @@ import { localDateStr, thb } from '../../lib/format'
 import { isValidRate } from '../../lib/fx'
 import { hasLocations, initialLocationId, locationNoun, NEW_LOCATION } from '../../lib/locations'
 import { LocationSelect } from './LocationSelect'
-import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, nextBuyDate, priceGap } from '../../lib/calc'
+import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, looksSwapped, nextBuyDate, priceGap } from '../../lib/calc'
 import { fetchStockPricesUsd } from '../../lib/prices'
 import { BuyPreview } from './BuyPreview'
 
@@ -262,15 +262,18 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   const marketPrice = holding && hasRealPrice(holding) && holding.price > 0 ? holding.price : null
   const stockMarketThb = liveStockPrice && fxRateNum > 0 ? liveStockPrice * fxRateNum : marketPrice
 
-  /**
-   * "฿108,519 / BTC is 90% below the market price (฿3,400,000). Check the sats?"
-   * Funds have no live NAV, so their reference is only the last NAV logged, and it says so.
-   */
-  function gapWarning(paid: number, market: number | null, unit: string, field: string, reference = 'the market price'): string | undefined {
+  /** "฿108,519 / BTC is 90% below the market price (฿3,400,000). Check the sats?" */
+  function gapWarning(paid: number, market: number | null, unit: string, field: string): string | undefined {
     const gap = priceGap(paid, market)
     if (gap === null || market === null) return undefined
-    return `${thb(paid)} ${unit} is ${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? 'below' : 'above'} ${reference} (${thb(market)}). Check the ${field}?`
+    return `${thb(paid)} ${unit} is ${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? 'below' : 'above'} the market price (${thb(market)}). Check the ${field}?`
   }
+
+  // Funds have no live NAV, so only a units/NAV swap is caught, against the average cost (not a stored NAV that may be stale)
+  const fundAvgCost = fundCurrentUnits > 0 ? fundCurrentThbInvested / fundCurrentUnits : 0
+  const fundSwapWarning = hasValidFund && looksSwapped(amountThbNum, fundUnitsNum, fundAvgCost)
+    ? `${fmtNum(fundUnitsNum, 4)} units looks like a NAV (your average is ฿${fmtNum(fundAvgCost, 2)} / unit). Did you swap the units and the NAV?`
+    : undefined
 
   const valid = isStock
     ? stockUnitsBoughtNum > 0 && amountThbNum > 0 && fxRateNum > 0
@@ -632,7 +635,7 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
               paid={thb(amountThbNum)}
               got={hasValidFund ? `${fmtNum(fundUnitsNum, 4)} units` : undefined}
               total={`${fmtNum(hasValidFund ? fundNewTotalUnits : fundCurrentUnits, 4)} units`}
-              warning={hasValidFund ? gapWarning(fundImpliedNav, marketPrice, '/ unit', 'units', 'the last NAV you logged') : undefined}
+              warning={fundSwapWarning}
               details={[
                 { label: 'NAV this buy', value: hasValidFund ? `฿${fmtNum(fundImpliedNav, 4)} / unit` : '—' },
                 { label: 'Average cost', value: hasValidFund ? `฿${fmtNum(fundNewAvgCostThb, 4)} / unit` : fundCurrentUnits > 0 ? `฿${fmtNum(fundCurrentThbInvested / fundCurrentUnits, 4)} / unit` : '—' },
