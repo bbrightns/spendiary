@@ -27,7 +27,7 @@ export function HomeLoansCard() {
   return (
     <Card>
       <CardHeader
-        title="Loans"
+        title="Loans & installments"
         description={
           <span className="tnum">
             {thb(owed)} owed{perMonth > 0 && ` · ${thb(perMonth)}/mo`}

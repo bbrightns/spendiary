@@ -4,7 +4,7 @@ export const HOME_CARDS = [
   { id: 'month', label: 'This month' },
   { id: 'analysis', label: 'Analysis' },
   { id: 'recurring', label: 'Bills and recurring' },
-  { id: 'loans', label: 'Loans' },
+  { id: 'loans', label: 'Loans & installments' },
   { id: 'days', label: 'Day by day' },
 ] as const
 
