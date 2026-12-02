@@ -70,3 +70,14 @@ export function installmentHold(loans: Liability[], cardId: string): number {
     .filter((l) => l.payFromId === cardId && l.category === 'installment' && !isLoanDone(l))
     .reduce((s, l) => s + Math.max(0, l.balance), 0)
 }
+
+/** Loans still being paid and the ones paid off, with what is owed, paid each month, and months until the installments end. */
+export function loansOverview(all: Liability[]) {
+  const active = all.filter((l) => !isLoanDone(l))
+  const done = all.filter(isLoanDone)
+  const owed = active.reduce((s, l) => s + (Number(l.balance) || 0), 0)
+  const perMonth = active.reduce((s, l) => s + (Number(l.monthlyPayment) || 0), 0)
+  // The last installment plan to finish sets the debt-free month
+  const monthsLeft = Math.max(0, ...active.filter((l) => l.isInstallment && l.totalInstallments).map((l) => l.totalInstallments! - (l.paidInstallments ?? 0)))
+  return { active, done, owed, perMonth, monthsLeft }
+}

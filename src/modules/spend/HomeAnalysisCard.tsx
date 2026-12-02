@@ -1,0 +1,97 @@
+import { useMemo } from 'react'
+import { Card, CardHeader } from '../../components/ui/Card'
+import { TextLink } from '../../components/ui/TextLink'
+import { localDateStr, thb } from '../../lib/format'
+import { getCategory } from './categories'
+import { InsightLines } from './InsightLines'
+import { analysisInsights, inPeriod, periodFor, shiftDate, shiftPeriod, spendOf, totalsFor } from './logic'
+import { TONES } from './tones'
+import { useSpend } from './useSpend'
+
+/** How many categories Home lists; the rest are on Analysis */
+const TOP = 3
+
+const daysBetween = (a: string, b: string) => {
+  const t = (s: string) => {
+    const [y, m, d] = s.split('-').map(Number)
+    return new Date(y, m - 1, d).getTime()
+  }
+  return Math.round((t(b) - t(a)) / 86_400_000)
+}
+
+/** A short read of this month: the findings Analysis leads with, and where the money went. */
+export function HomeAnalysisCard() {
+  const { transactions, settings } = useSpend()
+  const today = localDateStr()
+  const period = useMemo(() => periodFor(today, settings.cycle), [today, settings.cycle])
+  const inRange = useMemo(() => transactions.filter((t) => inPeriod(period, t.date)), [transactions, period])
+  const totals = useMemo(() => totalsFor(inRange), [inRange])
+
+  const insights = useMemo(() => {
+    // The previous month up to the same day, so the comparison is like for like (as on Analysis)
+    const elapsed = daysBetween(period.start, today)
+    const prev = shiftPeriod(period, -1, settings.cycle)
+    const prevUpTo = { start: prev.start, end: shiftDate(prev.start, Math.min(elapsed, daysBetween(prev.start, prev.end))) }
+    return analysisInsights({
+      inRange,
+      prevSoFar: transactions.filter((t) => inPeriod(prevUpTo, t.date)),
+      elapsedDays: elapsed + 1,
+      totalDays: daysBetween(period.start, period.end) + 1,
+      current: true,
+      budget: settings.monthlyBudget,
+    })
+  }, [inRange, transactions, period, today, settings.cycle, settings.monthlyBudget])
+
+  const spent = inRange.reduce((s, t) => s + spendOf(t), 0)
+  const top = totals.byCategory.slice(0, TOP)
+
+  return (
+    <Card>
+      <CardHeader
+        title="Analysis"
+        description={spent > 0 ? `${thb(Math.max(0, spent))} spent this month` : 'This month'}
+        action={<TextLink to="/spend/analysis">See all →</TextLink>}
+      />
+      {top.length === 0 ? (
+        <p className="mt-3 text-sm text-ink-muted">No spending this month yet. Once you log some, this shows where it goes.</p>
+      ) : (
+        <>
+          {insights.length > 0 && (
+            <div className="mt-3 text-sm text-ink-muted">
+              <InsightLines insights={insights} rangeName="month" current />
+            </div>
+          )}
+          <ul className="mt-4 space-y-3">
+            {top.map(({ categoryId, amount }) => {
+              const cat = getCategory(categoryId)
+              const tone = TONES[cat?.tone ?? 'slate']
+              const Icon = cat?.icon
+              const share = totals.expense > 0 ? (amount / totals.expense) * 100 : 0
+              return (
+                <li key={categoryId}>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 font-semibold text-ink">
+                      {Icon && (
+                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone.chip}`}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      )}
+                      <span className="truncate">{cat?.label ?? 'Other'}</span>
+                    </span>
+                    <span className="shrink-0 tnum font-bold text-ink">
+                      {thb(amount)}
+                      <span className="ml-1 text-xs font-semibold text-ink-muted">{Math.round(share)}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                    <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${share}%` }} />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </Card>
+  )
+}

@@ -18,6 +18,8 @@ import { TxnRow } from '../TxnRow'
 import { useSpend } from '../useSpend'
 import { HOME_CARDS, homeOrder, isDefaultOrder, moveCard, type HomeCardId } from '../homeLayout'
 import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
+import { HomeAnalysisCard } from '../HomeAnalysisCard'
+import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
 
 const STATUS: Record<DayStatus, { label: string; stroke: string }> = {
@@ -219,7 +221,14 @@ export function SpendOverview() {
       </Card>
     </>
   )
-  const cards: Record<HomeCardId, ReactNode> = { allowance: allowanceCard, month: monthCard, recurring: <RecurringDue />, days: dayCard }
+  const cards: Record<HomeCardId, ReactNode> = {
+    allowance: allowanceCard,
+    month: monthCard,
+    analysis: <HomeAnalysisCard />,
+    recurring: <RecurringDue />,
+    loans: <HomeLoansCard />,
+    days: dayCard,
+  }
   const order = homeOrder(settings.homeOrder)
 
   return (
@@ -319,7 +328,7 @@ function ArrangeSheet({ open, order, onChange, onClose }: { open: boolean; order
       open={open}
       onClose={onClose}
       title="Arrange cards"
-      description="Choose what comes first on Home. Today's bills, loans and buys always stay on top."
+      description="Choose what comes first on Home. Today's bills, loans and buys always stay on top. Loans shows once you add one."
       items={order.map((id) => ({ id, label: HOME_CARDS.find((c) => c.id === id)?.label ?? id }))}
       onMove={(id, delta) => onChange(moveCard(order, id as HomeCardId, delta))}
       canReset={!isDefaultOrder(order)}

@@ -751,12 +751,14 @@ describe('overpaying a card', () => {
 
 describe('home card order', () => {
   it('cleans up a saved order and adds missing cards', () => {
-    expect(homeOrder(['days', 'bogus', 'days', 'allowance'])).toEqual(['days', 'allowance', 'month', 'recurring'])
-    expect(homeOrder(undefined)).toEqual(['allowance', 'month', 'recurring', 'days'])
+    expect(homeOrder(['days', 'bogus', 'days', 'allowance'])).toEqual(['days', 'allowance', 'month', 'analysis', 'recurring', 'loans'])
+    expect(homeOrder(undefined)).toEqual(['allowance', 'month', 'analysis', 'recurring', 'loans', 'days'])
+    // A saved order from before a card existed gets it at the end
+    expect(homeOrder(['recurring', 'allowance', 'month', 'days'])).toEqual(['recurring', 'allowance', 'month', 'days', 'analysis', 'loans'])
   })
   it('moves a card and stops at the ends', () => {
     const o = homeOrder()
-    expect(moveCard(o, 'days', -1)).toEqual(['allowance', 'month', 'days', 'recurring'])
+    expect(moveCard(o, 'days', -1)).toEqual(['allowance', 'month', 'analysis', 'recurring', 'days', 'loans'])
     expect(moveCard(o, 'allowance', -1)).toBe(o)
     expect(isDefaultOrder(o)).toBe(true)
   })
