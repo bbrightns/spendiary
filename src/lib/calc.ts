@@ -32,6 +32,21 @@ export function priceGap(paid: number, market: number | undefined | null, tolera
 }
 
 /**
+ * True when a fund buy's units look like they were typed into the NAV's place:
+ * the units are close to the fund's NAV (`refNav`, e.g. its average cost per unit)
+ * while the NAV they imply (amount / units) is far from it. A buy whose units only
+ * happen to match the NAV still implies a NAV near it, so it isn't flagged.
+ */
+export function looksSwapped(amount: number, units: number, refNav: number | undefined | null): boolean {
+  if (!(amount > 0) || !(units > 0) || !refNav || !(refNav > 0) || !isFinite(refNav)) return false
+  const unitsVsNav = units / refNav
+  const implied = amount / units / refNav
+  const unitsNearNav = unitsVsNav >= 0.5 && unitsVsNav <= 2
+  const impliedFar = implied >= 3 || implied <= 1 / 3
+  return unitsNearNav && impliedFar
+}
+
+/**
  * Apply a "buy more" purchase to a holding: units grow and the average cost
  * becomes the weighted average of the old basis and the new lot. The purchase
  * price also becomes the latest filled price.

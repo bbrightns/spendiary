@@ -10,7 +10,7 @@ import { localDateStr, thb } from '../../lib/format'
 import { isValidRate } from '../../lib/fx'
 import { hasLocations, initialLocationId, locationNoun, NEW_LOCATION } from '../../lib/locations'
 import { LocationSelect } from './LocationSelect'
-import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, nextBuyDate, priceGap } from '../../lib/calc'
+import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, looksSwapped, nextBuyDate, priceGap } from '../../lib/calc'
 import { fetchStockPricesUsd } from '../../lib/prices'
 import { BuyPreview } from './BuyPreview'
 
@@ -45,6 +45,8 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   const [showFxEdit, setShowFxEdit] = useState(false)
 
   // Mutual Fund specific state
+  const [fundInputMode, setFundInputMode] = useState<'nav' | 'units'>('nav')
+  const [fundNav, setFundNav] = useState<number | ''>('')
   const [fundUnits, setFundUnits] = useState<number | ''>('')
 
   // Gold specific state
@@ -130,6 +132,8 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
     }
 
     // Mutual Fund initialization
+    setFundInputMode('nav')
+    setFundNav('')
     setFundUnits('')
 
     // Gold initialization
@@ -169,8 +173,14 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   // --------------------------------------------------------------------------
   // 1. Mutual Fund Real-time Calculations
   // --------------------------------------------------------------------------
-  const fundUnitsNum = Number(fundUnits) || 0
-  const fundImpliedNav = fundUnitsNum > 0 ? amountThbNum / fundUnitsNum : (holding?.price ?? 0)
+  // By NAV: the units follow from the amount (fund units are kept to 4 decimals)
+  const fundNavNum = Number(fundNav) || 0
+  const fundUnitsNum = fundInputMode === 'nav'
+    ? (fundNavNum > 0 ? Math.round((amountThbNum / fundNavNum) * 10_000) / 10_000 : 0)
+    : Number(fundUnits) || 0
+  const fundImpliedNav = fundInputMode === 'nav' && fundNavNum > 0
+    ? fundNavNum
+    : fundUnitsNum > 0 ? amountThbNum / fundUnitsNum : (holding?.price ?? 0)
 
   const fundCurrentUnits = holding?.units ?? holding?.totalUnits ?? 0
   const fundCurrentThbInvested = holding?.totalThbInvested ?? (fundCurrentUnits * (holding?.avgCostThb ?? holding?.avgCost ?? 0))
@@ -179,7 +189,7 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   const fundNewTotalThbInvested = fundCurrentThbInvested + amountThbNum
   const fundNewAvgCostThb = fundNewTotalUnits > 0 ? fundNewTotalThbInvested / fundNewTotalUnits : 0
 
-  const hasValidFund = fundUnits !== '' && fundUnitsNum > 0 && amountThbNum > 0
+  const hasValidFund = (fundInputMode === 'nav' ? fundNav !== '' : fundUnits !== '') && fundUnitsNum > 0 && amountThbNum > 0
 
   // --------------------------------------------------------------------------
   // 2. US Stock Real-time Calculations
@@ -268,6 +278,15 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
     if (gap === null || market === null) return undefined
     return `${thb(paid)} ${unit} is ${Math.round(Math.abs(gap) * 100)}% ${gap < 0 ? 'below' : 'above'} the market price (${thb(market)}). Check the ${field}?`
   }
+
+  // Funds have no live NAV, so only a units/NAV swap is caught, against the average cost (not a stored NAV that may be stale)
+  const fundAvgCost = fundCurrentUnits > 0 ? fundCurrentThbInvested / fundCurrentUnits : 0
+  // The same check works both ways: a units count typed as the NAV gives units that look like a NAV
+  const fundSwapWarning = hasValidFund && looksSwapped(amountThbNum, fundUnitsNum, fundAvgCost)
+    ? fundInputMode === 'nav'
+      ? `฿${fmtNum(fundNavNum, 4)} looks like a units count, not a NAV (your average is ฿${fmtNum(fundAvgCost, 2)} / unit). Did you type the units?`
+      : `${fmtNum(fundUnitsNum, 4)} units looks like a NAV (your average is ฿${fmtNum(fundAvgCost, 2)} / unit). Did you swap the units and the NAV?`
+    : undefined
 
   const valid = isStock
     ? stockUnitsBoughtNum > 0 && amountThbNum > 0 && fxRateNum > 0
@@ -616,20 +635,43 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
 
-            <NumberField
-              label="Units bought"
-              value={fundUnits}
-              onChange={setFundUnits}
-              placeholder="e.g. 108.1081"
-              autoFocus
-              error={showErrors && fundUnitsNum <= 0 ? 'Units bought required (> 0)' : undefined}
+            <SegmentedControl
+              size="sm"
+              gridCols={2}
+              value={fundInputMode}
+              onChange={setFundInputMode}
+              options={[
+                { value: 'nav', label: 'NAV / unit' },
+                { value: 'units', label: 'Units received' },
+              ]}
             />
+
+            {fundInputMode === 'nav' ? (
+              <NumberField
+                label="NAV / unit (THB)"
+                prefix="฿"
+                value={fundNav}
+                onChange={setFundNav}
+                placeholder="e.g. 42.2424"
+                autoFocus
+                error={showErrors && fundUnitsNum <= 0 ? 'NAV required (> 0)' : undefined}
+              />
+            ) : (
+              <NumberField
+                label="Units received"
+                value={fundUnits}
+                onChange={setFundUnits}
+                placeholder="e.g. 108.1081"
+                autoFocus
+                error={showErrors && fundUnitsNum <= 0 ? 'Units received required (> 0)' : undefined}
+              />
+            )}
 
             <BuyPreview
               paid={thb(amountThbNum)}
               got={hasValidFund ? `${fmtNum(fundUnitsNum, 4)} units` : undefined}
               total={`${fmtNum(hasValidFund ? fundNewTotalUnits : fundCurrentUnits, 4)} units`}
-              warning={hasValidFund ? gapWarning(fundImpliedNav, marketPrice, '/ unit', 'units') : undefined}
+              warning={fundSwapWarning}
               details={[
                 { label: 'NAV this buy', value: hasValidFund ? `฿${fmtNum(fundImpliedNav, 4)} / unit` : '—' },
                 { label: 'Average cost', value: hasValidFund ? `฿${fmtNum(fundNewAvgCostThb, 4)} / unit` : fundCurrentUnits > 0 ? `฿${fmtNum(fundCurrentThbInvested / fundCurrentUnits, 4)} / unit` : '—' },

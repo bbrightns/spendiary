@@ -4,10 +4,11 @@ import { SegmentedControl } from '../ui/SegmentedControl'
 import { NumberField, SelectField, TextField } from '../ui/Field'
 import { AssetLogo } from '../ui/AssetLogo'
 import { FormActions } from './FormActions'
+import { LocationSelect } from './LocationSelect'
 import { useData } from '../../store/DataContext'
 import { useToast } from '../../store/ToastContext'
 import { ASSET_META, findMatchingHolding } from '../../lib/calc'
-import { formatLocationQty, locationNoun, qtyEpsilon, visibleLocations } from '../../lib/locations'
+import { locationNoun, qtyEpsilon, visibleLocations } from '../../lib/locations'
 import { searchSecurities, type Security } from '../../lib/securities'
 import type { AssetClass, DcaFrequency, DcaPlan, Holding } from '../../lib/types'
 
@@ -218,37 +219,22 @@ export function DcaForm({ open, editing, onClose }: Props) {
   const listedLocations = locations.filter((l) => l.qty > qtyEpsilon(activeAssetClass) || l.id === form.locationId)
   const locationPicker = usesLocation && (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-ink-soft">{isStock ? 'Buy at broker' : 'Buy into location'}</p>
       {listedLocations.length === 0 ? (
-        <p className="rounded-xl bg-warn-soft px-4 py-3 text-xs text-warn-ink">
-          {`No ${noun}s set up yet. You can choose or create a ${noun} when confirming a buy.`}
-        </p>
+        <>
+          <p className="text-sm font-semibold text-ink-soft">{isStock ? 'Buy at broker' : 'Buy into location'}</p>
+          <p className="rounded-xl bg-warn-soft px-4 py-3 text-xs text-warn-ink">
+            {`No ${noun}s set up yet. You can choose or create a ${noun} when confirming a buy.`}
+          </p>
+        </>
       ) : (
-        <div className="space-y-2">
-          {listedLocations.map((loc) => (
-            <label
-              key={loc.id}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors ${
-                form.locationId === loc.id
-                  ? 'border-brand bg-brand-soft'
-                  : 'border-line bg-surface-muted hover:border-ink-faint'
-              }`}
-            >
-              <input
-                type="radio"
-                name="dcaLocation"
-                value={loc.id}
-                checked={form.locationId === loc.id}
-                onChange={() => setForm((f) => ({ ...f, locationId: loc.id }))}
-                className="accent-brand"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">{loc.name}</p>
-                <p className="text-xs text-ink-muted">{formatLocationQty(activeAssetClass, loc.qty)} held</p>
-              </div>
-            </label>
-          ))}
-        </div>
+        <LocationSelect
+          assetClass={activeAssetClass}
+          locations={listedLocations}
+          value={form.locationId}
+          onChange={(locationId) => setForm((f) => ({ ...f, locationId }))}
+          label={isStock ? 'Buy at broker' : 'Buy into location'}
+          showQty
+        />
       )}
     </div>
   )
