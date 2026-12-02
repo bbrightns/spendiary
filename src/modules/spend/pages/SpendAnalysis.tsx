@@ -7,14 +7,15 @@ import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import { localDateStr, thb } from '../../../lib/format'
 import type { SpendTransaction } from '../../../lib/types'
 import { getCategory } from '../categories'
-import { ChevronDownIcon, SparkleIcon } from '../../../components/icons'
-import { budgetState, countsInBudget, noteTitle, inPeriod, periodFor, shiftDate, shiftPeriod, categoryBreakdown, habits, spendOf, totalsFor, weekOf, analysisInsights, type Insight, type Period } from '../logic'
+import { ChevronDownIcon } from '../../../components/icons'
+import { budgetState, countsInBudget, noteTitle, inPeriod, periodFor, shiftDate, shiftPeriod, categoryBreakdown, habits, spendOf, totalsFor, weekOf, analysisInsights, type Period } from '../logic'
 import { MonthStepper } from '../MonthStepper'
 import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
-import { cardOrder, isDefaultOrder, moveInOrder } from '../../../lib/cardOrder'
+import { cardOrder, isDefaultOrder, moveInOrder, toggleHidden } from '../../../lib/cardOrder'
 import { SPENT_TONE, TAG_CHIP, TONES } from '../tones'
 import { useSpend } from '../useSpend'
 import { TrendsCard } from '../TrendsCard'
+import { InsightLines } from '../InsightLines'
 import { TxnRow } from '../TxnRow'
 import { settingsPath } from '../../../lib/settingsSections'
 
@@ -199,46 +200,6 @@ function TxnPeek({ caption, rows, methods, seeAll }: { caption: string; rows: Sp
   )
 }
 
-/** The top findings in a sentence each, under the page title: what to notice before reading the cards. */
-function InsightLines({ insights, rangeName, current }: { insights: Insight[]; rangeName: string; current: boolean }) {
-  const when = `${current ? 'this' : 'that'} ${rangeName}`
-  const b = (s: string, tone = 'text-ink') => <b className={`font-semibold tnum ${tone}`}>{s}</b>
-  return (
-    <ul className="space-y-0.5">
-      {insights.map((i) => (
-        <li key={i.kind} className="flex items-start gap-1.5">
-          <SparkleIcon className="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-faint" />
-          <span>
-            {i.kind === 'pace' ? (
-              <>
-                On pace for {b(thb(i.projected))} {when}
-                {i.budget ? (
-                  // The budget doesn't cover what was kept outside it
-                  i.projected - (i.outside ?? 0) > i.budget ? (
-                    <> · {b(`${thb(i.projected - (i.outside ?? 0) - i.budget)} over`, 'text-loss-ink')} your budget</>
-                  ) : (
-                    <> · within your {thb(i.budget)} budget</>
-                  )
-                ) : null}
-                {i.outside && i.outside > 0 ? <> · includes {thb(i.outside)} kept outside the budget</> : null}
-              </>
-            ) : i.kind === 'mover' ? (
-              <>
-                {b(getCategory(i.categoryId)?.label ?? 'Other')} {b(`${thb(Math.abs(i.diff))} ${i.diff > 0 ? 'more' : 'less'}`, i.diff > 0 ? SPENT_TONE.text : 'text-gain-ink')} than last{' '}
-                {rangeName} at this point
-              </>
-            ) : (
-              <>
-                {b(i.label)} {i.count}× {when} · {thb(i.amount)}
-              </>
-            )}
-          </span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export function SpendAnalysis() {
   const { transactions, methods, settings, updateSettings } = useSpend()
   const [arrangeOpen, setArrangeOpen] = useState(false)
@@ -246,10 +207,7 @@ export function SpendAnalysis() {
   const saveOrder = (next: AnalysisCardId[]) => updateSettings({ analysisOrder: isDefaultOrder(ANALYSIS_CARD_IDS, next) ? undefined : next })
   // Only ids of cards that still exist count, so a removed card can't keep "Reset" showing
   const hidden = (settings.analysisHidden ?? []).filter((id): id is AnalysisCardId => ANALYSIS_CARD_IDS.includes(id as AnalysisCardId))
-  const toggleHidden = (id: AnalysisCardId) => {
-    const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]
-    updateSettings({ analysisHidden: next.length ? next : undefined })
-  }
+  const toggleCard = (id: AnalysisCardId) => updateSettings({ analysisHidden: toggleHidden(hidden, id) })
   const today = localDateStr()
   const [range, setRange] = useState<Range>('month')
   const [anchor, setAnchor] = useState(today)
@@ -602,7 +560,7 @@ export function SpendAnalysis() {
         items={order.map((id) => ({ id, label: ANALYSIS_CARDS.find((c) => c.id === id)?.label ?? id }))}
         onMove={(id, delta) => saveOrder(moveInOrder(order, id as AnalysisCardId, delta))}
         hidden={hidden}
-        onToggle={(id) => toggleHidden(id as AnalysisCardId)}
+        onToggle={(id) => toggleCard(id as AnalysisCardId)}
         canReset={!isDefaultOrder(ANALYSIS_CARD_IDS, order) || hidden.length > 0}
         onReset={() => updateSettings({ analysisOrder: undefined, analysisHidden: undefined })}
       />

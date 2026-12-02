@@ -474,6 +474,8 @@ export interface SpendSettings {
   fixedCostsImported?: boolean
   /** Order of the cards on Spend's Home, by card id; unknown or missing ids fall back to the default order */
   homeOrder?: string[]
+  /** Home cards switched off in Arrange cards, by card id */
+  homeHidden?: string[]
   /** Order of the Credit cards and Wallets sections on Accounts ('cards', 'wallets'); cards first when unset */
   accountsOrder?: string[]
   /** Order of the cards on Analysis, by card id; unknown or missing ids fall back to the default order */
@@ -679,6 +681,8 @@ export interface SpendiaryData {
   spendTransactions?: SpendTransaction[]
   /** Order of the cards on DCA plans, by card id; unknown or missing ids fall back to the default order */
   dcaCardOrder?: string[]
+  /** DCA plans cards switched off in Arrange cards, by card id */
+  dcaCardHidden?: string[]
   /** Spend module: user settings such as the monthly spending budget */
   spendSettings?: SpendSettings
   /** Spend module: credit cards usable as a payment method */

@@ -17,7 +17,10 @@ import { TodayStack } from '../TodayStack'
 import { TxnRow } from '../TxnRow'
 import { useSpend } from '../useSpend'
 import { HOME_CARDS, homeOrder, isDefaultOrder, moveCard, type HomeCardId } from '../homeLayout'
+import { toggleHidden } from '../../../lib/cardOrder'
 import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
+import { HomeAnalysisCard } from '../HomeAnalysisCard'
+import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
 
 const STATUS: Record<DayStatus, { label: string; stroke: string }> = {
@@ -219,8 +222,18 @@ export function SpendOverview() {
       </Card>
     </>
   )
-  const cards: Record<HomeCardId, ReactNode> = { allowance: allowanceCard, month: monthCard, recurring: <RecurringDue />, days: dayCard }
+  const cards: Record<HomeCardId, ReactNode> = {
+    allowance: allowanceCard,
+    month: monthCard,
+    analysis: <HomeAnalysisCard />,
+    recurring: <RecurringDue />,
+    loans: <HomeLoansCard />,
+    days: dayCard,
+  }
   const order = homeOrder(settings.homeOrder)
+  // Only ids of cards that still exist count, so a removed card can't keep "Reset" showing
+  const hidden = (settings.homeHidden ?? []).filter((id): id is HomeCardId => order.includes(id as HomeCardId))
+  const shown = order.filter((id) => !hidden.includes(id))
 
   return (
     <div className="space-y-5">
@@ -244,17 +257,21 @@ export function SpendOverview() {
 
       {/* Cards in your order; on wide screens they flow down two columns */}
       <div className="flex flex-col gap-5 lg:block lg:columns-2 lg:gap-5">
-        {order.map((id) => (
+        {shown.map((id) => (
           <div key={id} className="break-inside-avoid empty:hidden lg:mb-5">
             {cards[id]}
           </div>
         ))}
       </div>
+      {shown.length === 0 && <AllHidden onArrange={() => setArrangeOpen(true)} />}
 
       <ArrangeSheet
         open={arrangeOpen}
         order={order}
+        hidden={hidden}
         onChange={(next) => updateSettings({ homeOrder: isDefaultOrder(next) ? undefined : next })}
+        onToggle={(id) => updateSettings({ homeHidden: toggleHidden(hidden, id) })}
+        onReset={() => updateSettings({ homeOrder: undefined, homeHidden: undefined })}
         onClose={() => setArrangeOpen(false)}
       />
 
@@ -312,18 +329,48 @@ function BudgetModal({ open, initial, onClose, onSave }: { open: boolean; initia
   )
 }
 
-/** Reorder Home's cards; each move is saved right away. */
-function ArrangeSheet({ open, order, onChange, onClose }: { open: boolean; order: HomeCardId[]; onChange: (next: HomeCardId[]) => void; onClose: () => void }) {
+/** Shown when every card is switched off, so Home isn't left blank with no way back. */
+function AllHidden({ onArrange }: { onArrange: () => void }) {
+  return (
+    <Card className="text-center">
+      <p className="text-sm text-ink-muted">All cards are hidden.</p>
+      <Button variant="secondary" size="sm" className="mt-3" onClick={onArrange}>
+        Show cards
+      </Button>
+    </Card>
+  )
+}
+
+/** Reorder Home's cards and switch them on or off; each change is saved right away. */
+function ArrangeSheet({
+  open,
+  order,
+  hidden,
+  onChange,
+  onToggle,
+  onReset,
+  onClose,
+}: {
+  open: boolean
+  order: HomeCardId[]
+  hidden: HomeCardId[]
+  onChange: (next: HomeCardId[]) => void
+  onToggle: (id: HomeCardId) => void
+  onReset: () => void
+  onClose: () => void
+}) {
   return (
     <ReorderSheet
       open={open}
       onClose={onClose}
       title="Arrange cards"
-      description="Choose what comes first on Home. Today's bills, loans and buys always stay on top."
+      description="Choose which cards show on Home and in what order. Today's bills, loans and buys always stay on top. Loans & installments shows once you add one."
       items={order.map((id) => ({ id, label: HOME_CARDS.find((c) => c.id === id)?.label ?? id }))}
       onMove={(id, delta) => onChange(moveCard(order, id as HomeCardId, delta))}
-      canReset={!isDefaultOrder(order)}
-      onReset={() => onChange(homeOrder())}
+      hidden={hidden}
+      onToggle={(id) => onToggle(id as HomeCardId)}
+      canReset={!isDefaultOrder(order) || hidden.length > 0}
+      onReset={onReset}
     />
   )
 }

@@ -16,3 +16,9 @@ export function moveInOrder<T extends string>(order: readonly T[], id: T, delta:
 
 export const isDefaultOrder = <T extends string>(defaults: readonly T[], order: readonly T[]) =>
   order.length === defaults.length && order.every((id, i) => id === defaults[i])
+
+/** Switch one card off or back on; undefined once nothing is off, so the saved data stays clean. */
+export function toggleHidden(hidden: readonly string[], id: string): string[] | undefined {
+  const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]
+  return next.length ? next : undefined
+}

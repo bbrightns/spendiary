@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardOrder, isDefaultOrder, moveInOrder } from './cardOrder'
+import { cardOrder, isDefaultOrder, moveInOrder, toggleHidden } from './cardOrder'
 
 const DEFAULTS = ['a', 'b', 'c'] as const
 
@@ -27,5 +27,13 @@ describe('isDefaultOrder', () => {
   it('compares position by position', () => {
     expect(isDefaultOrder(DEFAULTS, ['a', 'b', 'c'])).toBe(true)
     expect(isDefaultOrder(DEFAULTS, ['b', 'a', 'c'])).toBe(false)
+  })
+})
+
+describe('toggleHidden', () => {
+  it('switches a card off and back on, clearing the list once nothing is off', () => {
+    expect(toggleHidden([], 'a')).toEqual(['a'])
+    expect(toggleHidden(['a', 'b'], 'a')).toEqual(['b'])
+    expect(toggleHidden(['a'], 'a')).toBeUndefined()
   })
 })

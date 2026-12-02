@@ -63,8 +63,8 @@ export function Sidebar() {
         isTestMode ? 'top-9' : 'top-0'
       }`}
     >
-      {/* Scrolls on short viewports; Settings/user footer below stays pinned */}
-      <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4">
+      {/* Scrolls on short viewports; Settings/user footer below stays pinned. Children keep their height (shrink-0) so the switcher and Quick add don't squash */}
+      <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 *:shrink-0">
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2 pt-1">
           {/* The logo goes to Spend Home, where the app opens */}
@@ -106,11 +106,11 @@ export function Sidebar() {
           onClick={openCommandPalette}
           className="mb-3 flex items-center justify-between w-full rounded-xl border border-line bg-surface-muted/60 hover:bg-surface-muted dark:hover:bg-surface-muted/80 px-3 py-2 text-left text-xs font-medium text-ink-muted hover:text-ink transition-all shadow-2xs group cursor-pointer"
         >
-          <div className="flex items-center gap-2">
-            <SearchIcon className="h-4 w-4 text-ink-faint group-hover:text-link transition-colors" />
-            <span className="font-semibold text-ink-soft">Search / Actions...</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <SearchIcon className="h-4 w-4 shrink-0 text-ink-faint group-hover:text-link transition-colors" />
+            <span className="truncate font-semibold text-ink-soft">Search / Actions...</span>
           </div>
-          <kbd className="inline-flex items-center gap-0.5 rounded-md bg-surface border border-line px-1.5 py-0.5 font-mono text-xs text-ink-muted shadow-2xs">
+          <kbd className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-surface border border-line px-1.5 py-0.5 font-mono text-xs text-ink-muted shadow-2xs">
             {SEARCH_SHORTCUT}
           </kbd>
         </button>

@@ -6,46 +6,15 @@ import { AddButton } from '../../../components/ui/AddButton'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { CheckIcon, ChevronDownIcon, DebtIcon } from '../../../components/icons'
 import { Button } from '../../../components/ui/Button'
-import { DEBT_CATEGORIES, getLiabilityDueStatus, isLiabilityActionableThisMonth } from '../../../lib/calc'
+import { DEBT_CATEGORIES, isLiabilityActionableThisMonth } from '../../../lib/calc'
 import { thb } from '../../../lib/format'
 import type { Liability } from '../../../lib/types'
 import { useData } from '../../../store/DataContext'
 import { DebtCategoryIcon } from '../DebtCategoryIcon'
-import { isLoanDone, loanProgress } from '../loans'
+import { loanProgress, loansOverview } from '../loans'
+import { shortStatus } from '../loanStatus'
 import { openPayLoan } from '../sheetEvents'
 import { LoanSheet } from '../LoanSheet'
-
-const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`
-
-const dayMonth = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
-
-/** Short status for a row: the Invest side's labels are written for a wide table. */
-function shortStatus(l: Liability, cardName?: string): { text: string; tone: string } {
-  if (isLoanDone(l)) return { text: 'Paid off', tone: 'text-gain-ink' }
-  // Billed by the card on its statement day, paid with the card bill
-  if (l.nextStatement) {
-    // Its card was deleted: nothing bills it until the card is back or another way to pay is picked
-    if (!cardName) return { text: 'Card removed · open to pick how to pay', tone: 'text-warn-ink' }
-    return { text: `On ${cardName} · next ${dayMonth(l.nextStatement)}`, tone: 'text-ink-muted' }
-  }
-  const s = getLiabilityDueStatus(l)
-  const day = l.dueDay ? ordinal(l.dueDay) : ''
-  switch (s.status) {
-    case 'paid':
-      return { text: 'Paid this month', tone: 'text-gain-ink' }
-    case 'overdue':
-      return { text: `Overdue · due ${day}`, tone: 'text-loss-ink' }
-    case 'due_today':
-      return { text: 'Due today', tone: 'text-warn-ink' }
-    case 'due_soon':
-      return { text: `Due in ${s.daysLeft} ${s.daysLeft === 1 ? 'day' : 'days'}`, tone: 'text-warn-ink' }
-    default:
-      return { text: day ? `Due ${day}` : 'No due day', tone: 'text-ink-muted' }
-  }
-}
 
 /** Loans and installments, with this month's payments one tap away. */
 export function SpendLoansPage() {
@@ -62,12 +31,7 @@ export function SpendLoansPage() {
 
   const all = useMemo(() => data.liabilities ?? [], [data.liabilities])
   const cards = data.spendCards ?? []
-  const active = all.filter((l) => !isLoanDone(l))
-  const done = all.filter(isLoanDone)
-  const owed = active.reduce((s, l) => s + (Number(l.balance) || 0), 0)
-  const perMonth = active.reduce((s, l) => s + (Number(l.monthlyPayment) || 0), 0)
-  // The last installment plan to finish sets the debt-free month
-  const monthsLeft = Math.max(0, ...active.filter((l) => l.isInstallment && l.totalInstallments).map((l) => l.totalInstallments! - (l.paidInstallments ?? 0)))
+  const { active, done, owed, perMonth, monthsLeft } = loansOverview(all)
 
   const row = (l: Liability) => {
     const status = shortStatus(l, cards.find((c) => c.id === l.payFromId)?.name)
