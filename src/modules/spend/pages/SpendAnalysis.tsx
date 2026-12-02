@@ -11,7 +11,7 @@ import { ChevronDownIcon } from '../../../components/icons'
 import { budgetState, countsInBudget, noteTitle, inPeriod, periodFor, shiftDate, shiftPeriod, categoryBreakdown, habits, spendOf, totalsFor, weekOf, analysisInsights, type Period } from '../logic'
 import { MonthStepper } from '../MonthStepper'
 import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
-import { cardOrder, isDefaultOrder, moveInOrder } from '../../../lib/cardOrder'
+import { cardOrder, isDefaultOrder, moveInOrder, toggleHidden } from '../../../lib/cardOrder'
 import { SPENT_TONE, TAG_CHIP, TONES } from '../tones'
 import { useSpend } from '../useSpend'
 import { TrendsCard } from '../TrendsCard'
@@ -207,10 +207,7 @@ export function SpendAnalysis() {
   const saveOrder = (next: AnalysisCardId[]) => updateSettings({ analysisOrder: isDefaultOrder(ANALYSIS_CARD_IDS, next) ? undefined : next })
   // Only ids of cards that still exist count, so a removed card can't keep "Reset" showing
   const hidden = (settings.analysisHidden ?? []).filter((id): id is AnalysisCardId => ANALYSIS_CARD_IDS.includes(id as AnalysisCardId))
-  const toggleHidden = (id: AnalysisCardId) => {
-    const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]
-    updateSettings({ analysisHidden: next.length ? next : undefined })
-  }
+  const toggleCard = (id: AnalysisCardId) => updateSettings({ analysisHidden: toggleHidden(hidden, id) })
   const today = localDateStr()
   const [range, setRange] = useState<Range>('month')
   const [anchor, setAnchor] = useState(today)
@@ -563,7 +560,7 @@ export function SpendAnalysis() {
         items={order.map((id) => ({ id, label: ANALYSIS_CARDS.find((c) => c.id === id)?.label ?? id }))}
         onMove={(id, delta) => saveOrder(moveInOrder(order, id as AnalysisCardId, delta))}
         hidden={hidden}
-        onToggle={(id) => toggleHidden(id as AnalysisCardId)}
+        onToggle={(id) => toggleCard(id as AnalysisCardId)}
         canReset={!isDefaultOrder(ANALYSIS_CARD_IDS, order) || hidden.length > 0}
         onReset={() => updateSettings({ analysisOrder: undefined, analysisHidden: undefined })}
       />

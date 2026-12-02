@@ -20,7 +20,7 @@ import { fixedCostRecurring, inPeriod, perMonth, periodFor, periodLabel } from '
 import { flowVerdict, livingAverage, livingPace, livingSpend, monthlyFlow } from '../modules/spend/monthlyFlow'
 import { settingsPath } from '../lib/settingsSections'
 import { MonthlyFlowCard } from './dca/MonthlyFlowCard'
-import { cardOrder, isDefaultOrder, moveInOrder } from '../lib/cardOrder'
+import { cardOrder, isDefaultOrder, moveInOrder, toggleHidden } from '../lib/cardOrder'
 import { ArrangeButton, ReorderSheet } from '../modules/spend/ReorderSheet'
 import { useSpend } from '../modules/spend/useSpend'
 import {
@@ -256,6 +256,9 @@ export function DcaPlanner() {
   const order = cardOrder(DCA_CARD_IDS, data.dcaCardOrder)
   const saveOrder = (next: DcaCardId[]) =>
     setData((prev) => ({ ...prev, dcaCardOrder: isDefaultOrder(DCA_CARD_IDS, next) ? undefined : next }))
+  // Only ids of cards that still exist count, so a removed card can't keep "Reset" showing
+  const hiddenCards = (data.dcaCardHidden ?? []).filter((id): id is DcaCardId => DCA_CARD_IDS.includes(id as DcaCardId))
+  const shownCards = order.filter((id) => !hiddenCards.includes(id))
 
   const cards: Record<DcaCardId, React.ReactNode> = {
     flow: (
@@ -602,23 +605,33 @@ export function DcaPlanner() {
 
       {/* Cards in your order; on wide screens they flow down two columns */}
       <div className="flex flex-col gap-6 lg:block lg:columns-2 lg:gap-6">
-        {order.map((id) => (
+        {shownCards.map((id) => (
           <div key={id} className="break-inside-avoid empty:hidden lg:mb-6">
             {cards[id]}
           </div>
         ))}
       </div>
+      {shownCards.length === 0 && (
+        <Card className="text-center">
+          <p className="text-sm text-ink-muted">All cards are hidden.</p>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => setArrangeOpen(true)}>
+            Show cards
+          </Button>
+        </Card>
+      )}
 
         <DcaForm open={formOpen} editing={editing} onClose={() => setFormOpen(false)} />
         <ReorderSheet
           open={arrangeOpen}
           onClose={() => setArrangeOpen(false)}
           title="Arrange cards"
-          description="Choose the order of the cards on DCA plans. On a wide screen they fill two columns, top to bottom."
+          description="Choose which cards show on DCA plans and in what order. On a wide screen they fill two columns, top to bottom."
           items={order.map((id) => ({ id, label: DCA_CARDS.find((c) => c.id === id)?.label ?? id }))}
           onMove={(id, delta) => saveOrder(moveInOrder(order, id as DcaCardId, delta))}
-          canReset={!isDefaultOrder(DCA_CARD_IDS, order)}
-          onReset={() => saveOrder([...DCA_CARD_IDS])}
+          hidden={hiddenCards}
+          onToggle={(id) => setData((prev) => ({ ...prev, dcaCardHidden: toggleHidden(hiddenCards, id) }))}
+          canReset={!isDefaultOrder(DCA_CARD_IDS, order) || hiddenCards.length > 0}
+          onReset={() => setData((prev) => ({ ...prev, dcaCardOrder: undefined, dcaCardHidden: undefined }))}
         />
         <BuyTrendSheet open={trendPlan !== null} plan={trendPlan} onClose={() => setTrendPlan(null)} />
         <ConfirmDcaBuyForm
