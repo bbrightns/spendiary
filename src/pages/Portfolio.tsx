@@ -31,7 +31,6 @@ import { GuideTour } from '../components/guide/GuideTour'
 import { usePageGuide } from '../hooks/usePageGuide'
 import { BanknoteIcon, BuyTrendIcon, CheckIcon, ChevronDownIcon, CoinsIcon, CopyIcon, DotsHorizontalIcon, DownloadIcon, GroupIcon, ListIcon, LockClosedIcon, PencilIcon, PlusIcon, PortfolioIcon, TrashIcon } from '../components/icons'
 import {
-  ASSET_META,
   GRAMS_PER_BAHT_GOLD,
   SATS_PER_BTC,
   assetGroupAllocations,
@@ -49,7 +48,8 @@ import { isValidRate } from '../lib/fx'
 import { STORAGE_KEYS } from '../lib/storageKeys'
 import { buildCsv, downloadCsv } from '../lib/csv'
 import { HoldingActionMenu, PocketActionMenu } from './portfolio/HoldingMenus'
-import { PORTFOLIO_CSV_HEADER, isPriceStale, portfolioCsvRows, unitLabel } from './portfolio/portfolioCsv'
+import { holdingRowLabel, rowLabelText } from './portfolio/rowLabel'
+import { PORTFOLIO_CSV_HEADER, isPriceStale, portfolioCsvRows } from './portfolio/portfolioCsv'
 import { TextLink } from '../components/ui/TextLink'
 
 const FILTERS: { key: AssetClass | 'all'; label: string }[] = [
@@ -447,7 +447,6 @@ export function Portfolio() {
   ) => {
     const isBtc = h.assetClass === 'crypto'
     const isGold = h.assetClass === 'gold'
-    const isRealEstate = h.assetClass === 'real_estate'
     const isStock = h.assetClass === 'stock'
     // BTC and gold always open their locations; a US stock once it has brokers
     const isExpandable = isBtc || isGold || (isStock && hasLocations(h))
@@ -464,16 +463,7 @@ export function Portfolio() {
       />
     )
 
-    const btcAvgCostThb = (h.units > 0 ? (h.costBasis / h.units) : h.avgCost)
-    const goldAvgCostPerBaht = (h.units > 0 ? (h.costBasis / h.units) : h.avgCost) * GRAMS_PER_BAHT_GOLD
-    const goldBaht = h.units / GRAMS_PER_BAHT_GOLD
-    const unitsLabel = isBtc
-      ? `${Math.round(h.units * SATS_PER_BTC).toLocaleString()} sats · avg ${btcPerCoin(btcAvgCostThb)}/BTC`
-      : isGold
-      ? `${h.units.toFixed(4)} g (${goldBaht.toFixed(4)} gold baht) · avg ${thb(goldAvgCostPerBaht)}/gold baht`
-      : isRealEstate
-      ? `${h.units} ${h.units > 1 ? 'units' : 'unit'} · cost ฿${h.costBasis.toLocaleString()}`
-      : `${h.units.toLocaleString()} ${unitLabel(h.assetClass)} · ${ASSET_META[h.assetClass]?.label ?? h.assetClass}`
+    const unitsLabel = holdingRowLabel(h, usdThb)
 
     const staleIndicator = isPriceStale(h.updatedAt) && (
       <span title={`Price last updated: ${h.updatedAt ?? 'unknown'}`} aria-label="Price is stale" className="h-2 w-2 shrink-0 rounded-full bg-warn" />
@@ -574,11 +564,13 @@ export function Portfolio() {
               </div>
               <p className="shrink-0 text-sm font-bold tnum text-ink">{thb(h.marketValue)}</p>
             </div>
-            {/* Line 2: units first (priority) + tag demoted to plain text so it never squeezes the units info */}
+            {/* Line 2: quantity and average cost, then the P/L pill */}
             <div className="mt-0.5 flex items-center justify-between gap-2">
-              <p className="truncate text-xs text-ink-muted">
-                {unitsLabel}
-                {h.tag && <span className="sm:hidden text-link font-medium"> · #{h.tag}</span>}
+              {/* The average never gets cut, the quantity gives way. On a phone the tag only fits on a line without one */}
+              <p className="flex min-w-0 text-xs text-ink-muted" title={rowLabelText(unitsLabel)}>
+                <span className="truncate">{unitsLabel.qty}</span>
+                {unitsLabel.avg && <span className="shrink-0 whitespace-pre">{` · ${unitsLabel.avg}`}</span>}
+                {h.tag && !unitsLabel.avg && <span className="min-w-0 truncate whitespace-pre font-medium text-link sm:hidden">{` · #${h.tag}`}</span>}
               </p>
               {h.priced
                 ? <PnLPill value={pnlDisplay === 'thb' ? h.pnl : h.pnlPct} asPct={pnlDisplay !== 'thb'} size="sm" />
