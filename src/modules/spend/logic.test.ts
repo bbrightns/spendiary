@@ -6,6 +6,7 @@ import { firstInstallmentDue, installmentAmount, installmentHold, isLoanDone, lo
 import { isLiabilityActionableThisMonth, isLiabilityFirstDueNextMonth, isLiabilityPaidThisMonth } from '../../lib/calc'
 import { availableCredit, limitOwner, totalAvailable } from './credit'
 import {
+  daysUntil,
   categoryUsage,
   sortByUse,
   accountTotals,
@@ -1067,5 +1068,16 @@ describe('a card whose due day is right after its statement day', () => {
   it('keeps the same month when the month has the due day', () => {
     expect(cardCycle({ statementDay: 28, dueDay: 29 }, new Date(2028, 2, 1))).toMatchObject({ lastStatement: '2028-02-28', lastStatementDue: '2028-02-29' })
     expect(cardCycle({ statementDay: 30, dueDay: 31 }, new Date(2027, 1, 1))).toMatchObject({ lastStatement: '2027-01-30', lastStatementDue: '2027-01-31' })
+  })
+})
+
+describe('daysUntil', () => {
+  it('counts whole local days, negative once past', () => {
+    expect(daysUntil('2026-12-12', '2026-12-12')).toBe(0)
+    expect(daysUntil('2026-12-10', '2026-12-12')).toBe(-2)
+    expect(daysUntil('2027-01-02', '2026-12-30')).toBe(3)
+  })
+  it('ignores a DST shift (whole days, not 24-hour blocks)', () => {
+    expect(daysUntil('2026-03-30', '2026-03-28')).toBe(2)
   })
 })

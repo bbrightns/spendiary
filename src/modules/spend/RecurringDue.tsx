@@ -7,20 +7,14 @@ import { useToast } from '../../store/ToastContext'
 import { localDateStr, thb, thbExact } from '../../lib/format'
 import { RepeatIcon } from './categories'
 import { recurringAmountClass, recurringLook, shortDay } from './recurringLook'
-import { doneWord, nextOccurrence, recurringSign } from './logic'
+import { daysUntil, doneWord, nextOccurrence, recurringSign } from './logic'
 import { paidDetail } from './billPaid'
 import { openQuickAdd } from './sheetEvents'
 import { recurringInput, useSpend } from './useSpend'
 
 const UPCOMING_DAYS = 7
 
-const daysFrom = (today: string, iso: string) => {
-  const p = (s: string) => {
-    const [y, m, d] = s.split('-').map(Number)
-    return new Date(y, m - 1, d).getTime()
-  }
-  return Math.round((p(iso) - p(today)) / 86_400_000)
-}
+const daysFrom = (today: string, iso: string) => daysUntil(iso, today)
 
 /** Recurring items waiting for a confirm, plus what's coming in the next week. */
 /**

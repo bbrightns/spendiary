@@ -19,9 +19,10 @@ import { STORAGE_KEYS } from '../../lib/storageKeys'
 import type { DcaPlan, Holding } from '../../lib/types'
 import { useData } from '../../store/DataContext'
 import { useToast } from '../../store/ToastContext'
-import { DEFAULT_BILL_REMINDER_DAYS, dueText } from './logic'
-import { openPayBill, openPayLoan } from './sheetEvents'
-import { useSpend } from './useSpend'
+import { RepeatIcon } from './categories'
+import { DEFAULT_BILL_REMINDER_DAYS, daysUntil, dueText } from './logic'
+import { openPayBill, openPayLoan, openQuickAdd } from './sheetEvents'
+import { recurringInput, useSpend } from './useSpend'
 import { ATTENTION_TONE } from './tones'
 
 type Tone = 'loss' | 'warn' | 'brand' | 'gain'
@@ -91,13 +92,13 @@ function planTitle(p: DcaPlan) {
 }
 
 /**
- * Everything that needs doing today, from both sides: card bills and loans to pay, DCA buys to
+ * Everything that needs doing today, from both sides: card bills, loans and recurring bills to pay, DCA buys to
  * confirm and dividends to log. Groups come most urgent first.
  */
 function useTodayGroups(onConfirmDca: (p: DcaPlan) => void, onLogDividend: (h: Holding, dps: number) => void): Group[] {
   const { data, skipDcaBuy, unskipDcaBuy } = useData()
   const { showToast } = useToast()
-  const { reminders, settings } = useSpend()
+  const { reminders, settings, dueRecurring, skipRecurring, unskipRecurring } = useSpend()
   const now = new Date()
   const month = now.getMonth() + 1
   const monthName = now.toLocaleDateString('en-GB', { month: 'long' })
@@ -148,8 +149,36 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan) => void, onLogDividend: (h: H
       },
     ]
   })
+  // Recurring bills (Netflix, rent) due today or missed: they stay here until paid or skipped,
+  // like a card bill does once it's overdue. Income and transfers aren't payments, so they stay
+  // on the Bills and recurring card only
+  const todayStr = localDateStr()
+  const recurring: Item[] = dueRecurring
+    .filter(({ rec }) => rec.type === 'expense')
+    .map(({ rec, date }) => {
+      const days = daysUntil(date, todayStr)
+      return {
+        id: `rec-${rec.id}-${date}`,
+        title: rec.name,
+        detail: `${thb(rec.amount)} ${dueText(days)}`,
+        tone: days < 0 ? 'loss' : 'warn',
+        amount: rec.amount,
+        days,
+        icon: <RepeatIcon className="h-4 w-4" />,
+        action: 'Pay',
+        onAction: () => openQuickAdd({ prefill: recurringInput(rec), recurring: { id: rec.id, date, name: rec.name } }),
+        secondary: {
+          label: 'Skip',
+          onClick: () => {
+            skipRecurring(rec.id, date)
+            showToast(`Skipped ${rec.name}`, 'info', { label: 'Undo', onClick: () => unskipRecurring(rec.id, date) })
+          },
+        },
+      }
+    })
+
   // Overdue first, then soonest
-  const payments = [...bills, ...loans].sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
+  const payments = [...bills, ...loans, ...recurring].sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
 
   // Missed first, then due today. A missed buy costs nothing, so it isn't red like an overdue bill
   const dca: Item[] = data.dcaPlans

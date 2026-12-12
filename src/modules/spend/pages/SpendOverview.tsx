@@ -252,7 +252,7 @@ export function SpendOverview() {
         }
       />
 
-      {/* Card bills, loans, DCA buys and dividends due: both sides' to-dos in one place */}
+      {/* Card bills, loans, recurring bills, DCA buys and dividends due: both sides' to-dos in one place */}
       <TodayStack />
 
       {/* Cards in your order; on wide screens they flow down two columns */}

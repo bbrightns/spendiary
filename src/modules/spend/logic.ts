@@ -889,6 +889,9 @@ export function dayAllowance(budget: number, period: Period, txns: SpendTransact
 
 export const shiftDate = (date: string, n: number) => addDays(date, n)
 
+/** Whole days from `today` to `date` (negative when `date` is past); both local YYYY-MM-DD. */
+export const daysUntil = (date: string, today = localDateStr()) => Math.round((parse(date).getTime() - parse(today).getTime()) / 86_400_000)
+
 // ── Category budgets ─────────────────────────────────────────────────────────
 
 export type BudgetState = 'ok' | 'near' | 'over'
