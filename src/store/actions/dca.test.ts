@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CashAccount, DcaPlan, Holding, SpendiaryData } from '../../lib/types'
 import { emptyData } from '../migrate'
-import { confirmDcaBuy, skipDcaBuy, undoDcaBuy, unskipDcaBuy } from './dca'
+import { confirmDcaBuy, dcaLogTime, skipDcaBuy, undoDcaBuy, unskipDcaBuy } from './dca'
 
 const plan = { id: 'p1', name: 'Bitcoin', assetClass: 'crypto', monthlyAmount: 300, dayOfMonth: 1 } as DcaPlan
 const state = (): SpendiaryData => ({ ...emptyData, dcaPlans: [plan], holdingLogs: [] })
@@ -57,5 +57,33 @@ describe('undoDcaBuy', () => {
   it('does nothing when no buy was logged that day', () => {
     const s = start()
     expect(undoDcaBuy(s, 'p2', '2026-10-18')).toBe(s)
+  })
+})
+
+describe('dcaLogTime', () => {
+  const now = new Date(2026, 11, 14, 21, 5)
+  const local = (iso: string) => {
+    const d = new Date(iso)
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()]
+  }
+
+  it("logs a late buy at the plan's time on its buy day, keeping when it was really saved", () => {
+    const t = dcaLogTime('2026-12-01', '09:00', now)
+    expect(local(t.timestamp)).toEqual([2026, 12, 1, 9, 0])
+    expect(t.savedAt).toBe(now.toISOString())
+  })
+
+  it('uses now when the plan has no time, the time is bad, or it has not come yet today', () => {
+    expect(dcaLogTime('2026-12-14', undefined, now)).toEqual({ timestamp: now.toISOString() })
+    expect(dcaLogTime('2026-12-14', '25:00', now)).toEqual({ timestamp: now.toISOString() })
+    expect(dcaLogTime('2026-12-14', '22:00', now)).toEqual({ timestamp: now.toISOString() })
+  })
+
+  it("stamps a confirmed buy's log with the plan time", () => {
+    const timed = { ...state(), dcaPlans: [{ ...plan, time: '09:00' }] }
+    const done = confirmDcaBuy(timed, 'p1', 0, '2026-10-01')
+    const log = done.holdingLogs?.[0]
+    expect(local(log!.timestamp)).toEqual([2026, 10, 1, 9, 0])
+    expect(log?.savedAt).toBeDefined()
   })
 })

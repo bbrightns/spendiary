@@ -9,6 +9,21 @@ import { undoHoldingLog } from './holdingLogs'
 import { holdingDelta, withAccountDetails } from './undoDelta'
 
 /**
+ * When a confirmed buy is logged: the buy day at the plan's time, so a buy typed in late still reads
+ * "09:00" (never later than now, for one logged before its time today). Without a plan time, now.
+ * A changed time keeps when it was really saved, like an entry whose time was edited.
+ */
+export function dcaLogTime(date: string, time: string | undefined, now = new Date()): Pick<HoldingLog, 'timestamp' | 'savedAt'> {
+  const saved = now.toISOString()
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  const t = time ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time) : null
+  if (!d || !t) return { timestamp: saved }
+  const at = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]))
+  if (Number.isNaN(at.getTime()) || at.getTime() >= now.getTime()) return { timestamp: saved }
+  return { timestamp: at.toISOString(), savedAt: saved }
+}
+
+/**
  * DCA plans and confirming or skipping their buys.
  * Each action takes the current data plus the arguments useData() exposes and returns the next data.
  */
@@ -118,6 +133,7 @@ export function confirmDcaBuy(
 ): SpendiaryData {
   const plan = prev.dcaPlans.find((p) => p.id === planId)
   if (!plan) return prev
+  const logTime = dcaLogTime(date, plan.time)
 
   // Paid from a cash account: its balance goes down, and the log keeps both
   // snapshots so Undo gives the money back
@@ -159,7 +175,7 @@ export function confirmDcaBuy(
 
     const logEntry: HoldingLog = {
       id: newId(),
-      timestamp: new Date().toISOString(),
+      ...logTime,
       action: 'buy_more',
       holdingName: targetAcc ? targetAcc.name : plan.name,
       ticker: 'CASH',
@@ -232,7 +248,7 @@ export function confirmDcaBuy(
     // Log simple plan confirmation (no holding update)
     const logEntry: HoldingLog = {
       id: newId(),
-      timestamp: new Date().toISOString(),
+      ...logTime,
       action: 'buy_more',
       holdingName: `DCA Plan: ${plan.name}`,
       ticker: 'DCA',
@@ -420,7 +436,7 @@ export function confirmDcaBuy(
   // 3. Add to holding log
   const logEntry: HoldingLog = {
     id: newId(),
-    timestamp: new Date().toISOString(),
+    ...logTime,
     action: isNewHolding ? 'add' : 'buy_more',
     holdingName: holding.name,
     ticker: holding.ticker,

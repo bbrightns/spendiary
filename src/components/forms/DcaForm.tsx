@@ -44,6 +44,8 @@ const blank = {
   monthlyAmount: '' as number | '',
   dayOfMonth: 1 as number | '',
   weekday: '1',
+  /** HH:mm each buy is logged at; '' = when it's confirmed */
+  time: '',
 }
 
 export function DcaForm({ open, editing, onClose }: Props) {
@@ -80,6 +82,7 @@ export function DcaForm({ open, editing, onClose }: Props) {
         monthlyAmount: editing.monthlyAmount,
         dayOfMonth: editing.dayOfMonth,
         weekday: freq === 'weekly' ? String(editing.dayOfMonth) : '1',
+        time: editing.time ?? '',
       })
     } else {
       const hasHoldings = holdingOptions.length > 0
@@ -203,6 +206,7 @@ export function DcaForm({ open, editing, onClose }: Props) {
       frequency: freq,
       monthlyAmount: amountNum,
       dayOfMonth,
+      time: /^([01]\d|2[0-3]):[0-5]\d$/.test(form.time) ? form.time : undefined,
       holdingId: isCashSource ? undefined : (editing ? (editing.holdingId || selectedPortfolioHolding?.id) : (form.source === 'portfolio' ? form.holdingId : undefined)),
       cashAccountId: isCashSource ? (form.cashAccountId || editing?.cashAccountId || selectedCashAcc?.id) : undefined,
       payFromAccountId: payFromOptions.some((o) => o.value === form.payFromAccountId) && form.payFromAccountId ? form.payFromAccountId : undefined,
@@ -519,6 +523,20 @@ export function DcaForm({ open, editing, onClose }: Props) {
                 </p>
               </div>
             )}
+            <div>
+              <TextField
+                label="Buy time"
+                hint="Optional"
+                type="time"
+                value={form.time}
+                onChange={(time) => setForm((f) => ({ ...f, time }))}
+              />
+              <p className="mt-1.5 text-xs text-ink-muted leading-relaxed">
+                {form.time
+                  ? `Each buy is logged at ${form.time} on its buy day, even when you confirm it later.`
+                  : 'Each buy is logged at the time you confirm it. Set a time to log it at your usual buy time instead.'}
+              </p>
+            </div>
           </div>
 
           <div>

@@ -109,6 +109,11 @@ export interface DcaPlan {
    * Daily:   unused
    */
   dayOfMonth: number
+  /**
+   * HH:mm the buy is logged at, whenever it's confirmed (e.g. "09:00" for a broker's morning run);
+   * unset = the time it's confirmed
+   */
+  time?: string
   /** Linked portfolio holding id — set when created from "From my portfolio" */
   holdingId?: string
   /** Location (wallet, vault or broker) each confirmed buy goes into by default */
