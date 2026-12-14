@@ -622,6 +622,24 @@ export function buyDateThisPeriod(plan: DcaPlan, now = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), getEffectiveDayOfMonth(plan.dayOfMonth, now.getFullYear(), now.getMonth()))
 }
 
+/**
+ * Daily plans: earlier days in the last `lookback` days that were neither logged nor skipped, oldest
+ * first ("YYYY-MM-DD"). Only days after the plan's first logged or skipped buy count, so a new plan
+ * isn't behind on day one; older days are taken as left on purpose.
+ */
+export function missedDailyBuys(plan: DcaPlan, now = new Date(), lookback = 7): string[] {
+  if ((plan.frequency ?? 'monthly') !== 'daily') return []
+  const done = new Set([...(plan.confirmedDates ?? []), ...(plan.skippedDates ?? [])].map(localDay))
+  if (done.size === 0) return []
+  const first = [...done].sort()[0]
+  const out: string[] = []
+  for (let i = lookback; i >= 1; i--) {
+    const day = localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i))
+    if (day > first && !done.has(day)) out.push(day)
+  }
+  return out
+}
+
 /** Should the "Log buy" button be shown? Buy day passed THIS period + not yet confirmed/skipped. */
 export function shouldConfirmBuy(plan: DcaPlan, now = new Date()): boolean {
   return buyDayPassedThisPeriod(plan, now) && !isConfirmedForPeriod(plan, now)

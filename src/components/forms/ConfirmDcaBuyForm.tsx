@@ -17,6 +17,8 @@ import { BuyPreview } from './BuyPreview'
 interface Props {
   open: boolean
   plan: DcaPlan | null
+  /** A missed day being logged late ("YYYY-MM-DD"); unset = today */
+  date?: string
   onClose: () => void
 }
 
@@ -28,7 +30,7 @@ function fmtNum(val: number | undefined | null, maxDec = 4): string {
   })
 }
 
-export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
+export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
   const { data, confirmDcaBuy, undoDcaBuy, usdThb } = useData()
   const { showToast, showResult, hideResult } = useToast()
 
@@ -370,7 +372,8 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
   function applyConfirm() {
     if (!plan) return
     const p = plan
-    const today = localDateStr()
+    // The day this buy is for: a missed day when logging one late
+    const today = date ?? localDateStr()
     const payment = payFromId && amountThbNum > 0 ? { accountId: payFromId, amount: amountThbNum } : undefined
 
     const resolvedTargetId = targetHoldingId !== '__new__' ? (holding?.id ?? targetHoldingId) : undefined
@@ -541,7 +544,8 @@ export function ConfirmDcaBuyForm({ open, plan, onClose }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title={isCash ? 'Log deposit' : 'Log buy'}
+      // A missed day says which day it's for
+      title={`${isCash ? 'Log deposit' : 'Log buy'}${date ? ` · ${new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`}
       description={`${logName}${targetSubtitleText !== logName ? ` · into "${targetSubtitleText}"` : ''} · ${
         isCash ? 'log it after you move the money.' : "Spendiary doesn't trade for you; log it after you buy at your broker."
       }`}
