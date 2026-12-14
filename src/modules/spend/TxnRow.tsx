@@ -43,16 +43,18 @@ export function TxnRow({ txn, methods, onTagClick, account }: Props) {
   // Invest rows say where the money came from, or that no account was picked
   const paidFrom = from ? `from ${from}` : 'no account set'
   const meta = invested
-    ? [txn.source === 'buy' ? 'Buy more' : 'DCA', txn.time, paidFrom].filter(Boolean).join(' · ')
+    ? [txn.time, txn.source === 'buy' ? 'Buy more' : 'DCA', paidFrom].filter(Boolean).join(' · ')
     : txn.adjustment
       ? // A balance typed in on Edit wallet: no other side to name
-        ['Typed in', txn.time, walletName(txn.toAccountId ?? txn.accountId)].filter(Boolean).join(' · ')
+        [txn.time, 'Typed in', walletName(txn.toAccountId ?? txn.accountId)].filter(Boolean).join(' · ')
       : txn.source === 'dca'
       ? `Savings DCA · ${from ?? 'no account set'} → ${walletName(txn.toAccountId) ?? '—'}`
       : txn.type === 'transfer'
       ? // A loan payment goes to the loan, not to another wallet
         `${from ?? '—'} → ${txn.liabilityId && !txn.toAccountId ? 'loan payment' : walletName(txn.toAccountId) ?? '—'}${txn.alreadyInBalance ? ' · already in balance' : ''}`
       : [
+          // Time first, then the type, then the wallet
+          txn.time,
           // Always "Food › Snack" when a subcategory is picked, even if the title already says it (no note):
           // otherwise a title from the note and one from the subcategory look the same
           cat?.label && txn.subcategory ? `${cat.label} › ${txn.subcategory}` : cat?.label,
@@ -61,7 +63,6 @@ export function TxnRow({ txn, methods, onTagClick, account }: Props) {
           txn.paidBack && 'paid back',
           // A bill paid on another day than it was due says when it was due (early, so a long wallet name can't cut it off)
           txn.recurring && txn.recurring.date !== txn.date && `(due ${shortDate(txn.recurring.date)})`,
-          txn.time,
           from,
           txn.alreadyInBalance && 'already in balance',
         ]
@@ -115,7 +116,13 @@ export function TxnRow({ txn, methods, onTagClick, account }: Props) {
       meta={meta}
       amount={`${sign}${thb(txn.amount, true)}`}
       amountClass={amountClass}
-      sub={account?.after !== undefined ? `${account.card ? 'Owed' : 'Bal.'} ${thbSigned(account.after, true)}` : undefined}
+      sub={
+        account?.after !== undefined
+          ? `${account.card ? 'Owed' : 'Bal.'} ${thbSigned(account.after, true)}`
+          : invested
+            ? txn.units
+            : undefined
+      }
     >
       {(txn.tags?.length ?? 0) > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1 pl-[52px]">

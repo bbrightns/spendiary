@@ -55,6 +55,14 @@ describe('investTransactions', () => {
     expect(rows[1]).toMatchObject({ id: 'buy-b2', amount: 1500, accountId: undefined, source: 'buy' })
   })
 
+  it('says what the money bought: sats for BTC, shares for stocks, nothing when units did not change', () => {
+    const btc = log({ id: 'c1', holdingId: 'h1', assetClass: 'crypto', delta: { units: 0.00006596, thb: 108 } })
+    const stock = log({ id: 's1', holdingId: 'h1', assetClass: 'stock', delta: { units: 1.5, thb: 9000 } })
+    const same = log({ id: 'f1', holdingId: 'h1', previousHoldingState: holding(1000), afterHoldingState: holding(3000) })
+    const rows = investTransactions(data([btc, stock, same]), null)
+    expect(rows.map((r) => r.units)).toEqual(['+6,596 sats', '+1.5 shares', undefined])
+  })
+
   it('leaves out cash-account logs and plan edits', () => {
     const rows = investTransactions(
       data([log({ assetClass: 'cash', holdingName: 'Cash Accounts' }), log({ action: 'add', ticker: 'DCA', holdingName: 'DCA Plan: x' })]),
