@@ -10,7 +10,8 @@ import { localDateStr, thb } from '../../lib/format'
 import { isValidRate } from '../../lib/fx'
 import { hasLocations, initialLocationId, locationNoun, NEW_LOCATION } from '../../lib/locations'
 import { LocationSelect } from './LocationSelect'
-import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, looksSwapped, nextBuyDate, priceGap } from '../../lib/calc'
+import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, looksSwapped, priceGap } from '../../lib/calc'
+import { dcaNextNote } from './dcaNextNote'
 import { fetchStockPricesUsd } from '../../lib/prices'
 import { BuyPreview } from './BuyPreview'
 
@@ -357,7 +358,6 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
       : isBtc
       ? `${satsNum.toLocaleString()} sats`
       : `${fmtNum(cryptoUnitsToAdd)} ${holding?.ticker ?? p.ticker ?? 'units'}`
-    const next = nextBuyDate(p).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
     const name = isCash ? (targetCashAccount?.name ?? p.name) : (holding?.name ?? p.name)
     // Where the money went, so the Spend ↔ Invest link is visible: "KBank Savings → ColdCard"
     const into = isBtc || isGold ? resolvedLocationName : name
@@ -365,7 +365,8 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
       amount: thb(amountThbNum),
       name: [name, qty].filter(Boolean).join(' · '),
       meta: payFrom ? `${payFrom.name} → ${into}` : `into ${into}`,
-      footnote: `${isCash ? 'Next deposit' : 'Next buy'} ${next}`,
+      // What of this plan is still to log, or when the next buy is
+      footnote: dcaNextNote(p, date ?? localDateStr()),
     }
   }
 

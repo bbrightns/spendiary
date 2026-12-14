@@ -623,19 +623,22 @@ export function buyDateThisPeriod(plan: DcaPlan, now = new Date()): Date {
 }
 
 /**
- * Daily plans: earlier days in the last `lookback` days that were neither logged nor skipped, oldest
- * first ("YYYY-MM-DD"). Only days after the plan's first logged or skipped buy count, so a new plan
- * isn't behind on day one; older days are taken as left on purpose.
+ * Daily plans: earlier days from the same date last month up to yesterday that were neither logged
+ * nor skipped, oldest first ("YYYY-MM-DD"). Only days after the plan's first logged or skipped buy
+ * count, so a new plan isn't behind on day one; anything older than a month is taken as left on purpose.
  */
-export function missedDailyBuys(plan: DcaPlan, now = new Date(), lookback = 7): string[] {
+export function missedDailyBuys(plan: DcaPlan, now = new Date()): string[] {
   if ((plan.frequency ?? 'monthly') !== 'daily') return []
   const done = new Set([...(plan.confirmedDates ?? []), ...(plan.skippedDates ?? [])].map(localDay))
   if (done.size === 0) return []
   const first = [...done].sort()[0]
+  // Same day last month, or that month's last day (31 Mar → 28/29 Feb)
+  const lastMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+  const day = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), lastMonthDays))
+  const today = localDateStr(now)
   const out: string[] = []
-  for (let i = lookback; i >= 1; i--) {
-    const day = localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i))
-    if (day > first && !done.has(day)) out.push(day)
+  for (let d = localDateStr(day); d < today; day.setDate(day.getDate() + 1), d = localDateStr(day)) {
+    if (d > first && !done.has(d)) out.push(d)
   }
   return out
 }
