@@ -76,6 +76,8 @@ interface Group {
   items: Item[]
   /** Where these items live when they come from the other side, e.g. DCA plans in Invest */
   source?: { label: string; to: string; linkText: string }
+  /** One button for many items at once, at the top of the open list (e.g. skip every missed DCA buy) */
+  bulk?: { text: string; label: string; onClick: () => void }
 }
 
 /** "2026-12-13" → that day, local time */
@@ -214,6 +216,11 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLog
       },
     }
   }
+  // Every missed buy, for "Skip all missed": the plan and the day each one is skipped for
+  const missedSkips = data.dcaPlans.flatMap((p) => [
+    ...missedDailyBuys(p, now).map((date) => ({ planId: p.id, date })),
+    ...(shouldConfirmBuy(p, now) && !isBuyDayToday(p, now) ? [{ planId: p.id, date: localDateStr() }] : []),
+  ])
   const dca: Item[] = data.dcaPlans
     .flatMap((p) => [...missedDailyBuys(p, now).map((date) => dcaItem(p, date)), ...(shouldConfirmBuy(p, now) ? [dcaItem(p)] : [])])
     // Stable: a plan's missed days stay oldest first
@@ -266,6 +273,21 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLog
       },
       items: dca,
       source: { label: 'Invest', to: '/dca', linkText: 'Plans live in Invest → DCA' },
+      // Two or more missed: skip them in one go (today's buys stay to log)
+      bulk:
+        missedSkips.length >= 2
+          ? {
+              text: `${count(missedSkips.length, 'missed buy')}`,
+              label: 'Skip all missed',
+              onClick: () => {
+                missedSkips.forEach((m) => skipDcaBuy(m.planId, m.date))
+                showToast(`Skipped ${count(missedSkips.length, 'missed buy')}`, 'info', {
+                  label: 'Undo',
+                  onClick: () => missedSkips.forEach((m) => unskipDcaBuy(m.planId, m.date)),
+                })
+              },
+            }
+          : undefined,
     },
     {
       id: 'dividends',
@@ -344,6 +366,14 @@ function GroupCard({ group }: { group: Group }) {
       {open && (
         <ul className="divide-y divide-line/60 border-t border-line/60 bg-surface/60">
           {group.items.some((i) => i.kind === 'dca') && <DcaHint inList />}
+          {group.bulk && (
+            <li className="flex items-center gap-3 px-4 py-2.5">
+              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink-muted">{group.bulk.text}</span>
+              <button type="button" onClick={group.bulk.onClick} className={SECONDARY}>
+                {group.bulk.label}
+              </button>
+            </li>
+          )}
           {group.items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-4 py-2.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: i.color ?? 'var(--color-ink-faint)' }} />
