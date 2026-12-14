@@ -36,7 +36,7 @@ interface TextFieldProps {
   onChange: (v: string) => void
   onBlur?: () => void
   placeholder?: string
-  type?: 'text' | 'date'
+  type?: 'text' | 'date' | 'time'
 }
 
 export function TextField({ label, hint, error, value, onChange, onBlur, placeholder, type = 'text' }: TextFieldProps) {

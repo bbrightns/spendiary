@@ -16,6 +16,7 @@ import {
   isBuyDayOverdue,
   isBuyDayToday,
   isConfirmedForPeriod,
+  missedDailyBuys,
   netWorth,
   nextBuyDate,
   planExecutionsThisMonth,
@@ -280,6 +281,28 @@ describe('shouldConfirmBuy', () => {
     const monday = plan({ frequency: 'weekly', dayOfMonth: 1 })
     expect(isConfirmedForPeriod({ ...monday, confirmedDates: ['2026-10-12T09:00:00'] }, NOW)).toBe(true)
     expect(isConfirmedForPeriod({ ...monday, confirmedDates: ['2026-10-11T09:00:00'] }, NOW)).toBe(false)
+  })
+})
+
+describe('missedDailyBuys', () => {
+  const daily = (over: Partial<DcaPlan>) => plan({ frequency: 'daily', ...over })
+  const now = new Date(2026, 11, 14, 21, 0)
+
+  it('lists days since the first logged buy that were neither logged nor skipped, oldest first', () => {
+    const p = daily({ confirmedDates: ['2026-12-10', '2026-12-12'], skippedDates: ['2026-12-11'] })
+    expect(missedDailyBuys(p, now)).toEqual(['2026-12-13'])
+  })
+
+  it('looks back a week at most, and never counts today', () => {
+    const p = daily({ confirmedDates: ['2026-11-01'] })
+    expect(missedDailyBuys(p, now)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'])
+    expect(missedDailyBuys(daily({ confirmedDates: ['2026-12-13'] }), now)).toEqual([])
+  })
+
+  it('a new plan with nothing logged yet, or a weekly / monthly plan, misses nothing here', () => {
+    expect(missedDailyBuys(daily({}), now)).toEqual([])
+    expect(missedDailyBuys(plan({ frequency: 'weekly', dayOfMonth: 1, confirmedDates: ['2026-11-01'] }), now)).toEqual([])
+    expect(missedDailyBuys(plan({ dayOfMonth: 1, confirmedDates: ['2026-11-01'] }), now)).toEqual([])
   })
 })
 

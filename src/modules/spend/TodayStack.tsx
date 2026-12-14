@@ -11,6 +11,7 @@ import {
   isBuyDayToday,
   isDividendReceivedThisMonth,
   isLiabilityActionableThisMonth,
+  missedDailyBuys,
   shouldConfirmBuy,
 } from '../../lib/calc'
 import { localDateStr, thb } from '../../lib/format'
@@ -69,7 +70,7 @@ interface Group {
   icon: ReactNode
   /** Badge style when the colour isn't per item */
   badge: string
-  /** "3 DCA buys to log" */
+  /** "3 DCA buys" */
   title: (n: number) => string
   summary: (items: Item[]) => string
   items: Item[]
@@ -77,6 +78,11 @@ interface Group {
   source?: { label: string; to: string; linkText: string }
 }
 
+/** "2026-12-13" → that day, local time */
+const parseLocalDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
 const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 /** Due today or already past: a bill due in 3 days or a dividend expected this month is not */
 const isDueNow = (i: Item) => i.days !== undefined && i.days <= 0
@@ -95,7 +101,7 @@ function planTitle(p: DcaPlan) {
  * Everything that needs doing today, from both sides: card bills, loans and recurring bills to pay, DCA buys to
  * confirm and dividends to log. Groups come most urgent first.
  */
-function useTodayGroups(onConfirmDca: (p: DcaPlan) => void, onLogDividend: (h: Holding, dps: number) => void): Group[] {
+function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLogDividend: (h: Holding, dps: number) => void): Group[] {
   const { data, skipDcaBuy, unskipDcaBuy } = useData()
   const { showToast } = useToast()
   const { reminders, settings, dueRecurring, skipRecurring, unskipRecurring } = useSpend()
@@ -180,35 +186,38 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan) => void, onLogDividend: (h: H
   // Overdue first, then soonest
   const payments = [...bills, ...loans, ...recurring].sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
 
-  // Missed first, then due today. A missed buy costs nothing, so it isn't red like an overdue bill
-  const dca: Item[] = data.dcaPlans
-    .filter((p) => shouldConfirmBuy(p, now))
-    .sort((a, b) => Number(isBuyDayToday(a, now)) - Number(isBuyDayToday(b, now)))
-    .map((p) => {
-      const today = isBuyDayToday(p, now)
-      const into = p.assetClass === 'cash' ? account(p.cashAccountId) : undefined
-      return {
-        id: p.id,
-        kind: 'dca',
-        ...planTitle(p),
-        // When first, so a narrow phone cuts the frequency rather than the date
-        detail: `${today ? 'Due today' : `Missed ${shortDate(buyDateThisPeriod(p, now))}`} · ${thb(p.monthlyAmount)} ${FREQ[p.frequency ?? 'monthly']}${into ? ` · into ${into}` : ''}`,
-        tone: 'brand',
-        amount: p.monthlyAmount,
-        days: today ? 0 : -1,
-        color: ASSET_META[p.assetClass]?.color,
-        action: 'Log',
-        onAction: () => onConfirmDca(p),
-        secondary: {
-          label: 'Skip',
-          onClick: () => {
-            const date = localDateStr()
-            skipDcaBuy(p.id, date)
-            showToast(`Skipped ${p.name} this time`, 'info', { label: 'Undo', onClick: () => unskipDcaBuy(p.id, date) })
-          },
+  // Missed first, then due today. A missed buy costs nothing, so it isn't red like an overdue bill.
+  // A daily plan lists each day it missed this past week, so each can be logged (or skipped) on its own day
+  const dcaItem = (p: DcaPlan, date?: string): Item => {
+    const today = !date && isBuyDayToday(p, now)
+    const into = p.assetClass === 'cash' ? account(p.cashAccountId) : undefined
+    const missedOn = date ? parseLocalDate(date) : buyDateThisPeriod(p, now)
+    const skipDate = date ?? localDateStr()
+    return {
+      id: date ? `${p.id}-${date}` : p.id,
+      kind: 'dca',
+      ...planTitle(p),
+      // When first, so a narrow phone cuts the frequency rather than the date
+      detail: `${today ? 'Due today' : `Missed ${shortDate(missedOn)}`} · ${thb(p.monthlyAmount)} ${FREQ[p.frequency ?? 'monthly']}${into ? ` · into ${into}` : ''}`,
+      tone: 'brand',
+      amount: p.monthlyAmount,
+      days: today ? 0 : -1,
+      color: ASSET_META[p.assetClass]?.color,
+      action: 'Log',
+      onAction: () => onConfirmDca(p, date),
+      secondary: {
+        label: 'Skip',
+        onClick: () => {
+          skipDcaBuy(p.id, skipDate)
+          showToast(`Skipped ${p.name} ${date ? `on ${shortDate(missedOn)}` : 'this time'}`, 'info', { label: 'Undo', onClick: () => unskipDcaBuy(p.id, skipDate) })
         },
-      }
-    })
+      },
+    }
+  }
+  const dca: Item[] = data.dcaPlans
+    .flatMap((p) => [...missedDailyBuys(p, now).map((date) => dcaItem(p, date)), ...(shouldConfirmBuy(p, now) ? [dcaItem(p)] : [])])
+    // Stable: a plan's missed days stay oldest first
+    .sort((a, b) => (a.days ?? 0) - (b.days ?? 0))
 
   const dividends: Item[] = (data.holdings ?? [])
     .filter((h) => h.paysDividend && (h.dividendMonths ?? []).includes(month) && !isDividendReceivedThisMonth(h.id, data.dividendRecords))
@@ -249,10 +258,11 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan) => void, onLogDividend: (h: H
       id: 'dca',
       icon: <DcaIcon className="h-4 w-4" />,
       badge: 'bg-brand text-white',
-      title: (n) => `${count(n, 'DCA buy')} to log`,
+      // Short enough for a phone beside the Invest tag: "2 DCA buys", with "To log" leading the line under it
+      title: (n) => count(n, 'DCA buy'),
       summary: (items) => {
         const missed = items.filter((i) => (i.days ?? 0) < 0).length
-        return `${total(items)}${missed > 0 ? ` · ${missed} missed` : ''}`
+        return `To log · ${total(items)}${missed > 0 ? ` · ${missed} missed` : ''}`
       },
       items: dca,
       source: { label: 'Invest', to: '/dca', linkText: 'Plans live in Invest → DCA' },
@@ -377,8 +387,8 @@ function mergeInvest(groups: Group[]): Group[] {
     ...dca,
     id: 'invest',
     // Short enough for a phone: "3 DCA buys · 1 dividend", with "to log" leading the line under it
-    title: () => `${dca.title(dca.items.length).replace(/ to log$/, '')} · ${div.title(div.items.length).replace(/ to log$/, '')}`,
-    summary: () => `To log · ${dca.summary(dca.items)}`,
+    title: () => `${dca.title(dca.items.length)} · ${div.title(div.items.length).replace(/ to log$/, '')}`,
+    summary: () => dca.summary(dca.items),
     items: [...dca.items, ...div.items],
     source: { ...dca.source!, linkText: 'Plans and dividends live in Invest' },
   }
@@ -390,9 +400,10 @@ function mergeInvest(groups: Group[]): Group[] {
  * several fold into one card so they don't push the rest of Home down.
  */
 export function TodayStack() {
-  const [confirmingPlan, setConfirmingPlan] = useState<DcaPlan | null>(null)
+  // The plan to log, and the missed day it's for (unset = today)
+  const [confirming, setConfirming] = useState<{ plan: DcaPlan; date?: string } | null>(null)
   const [dividendFor, setDividendFor] = useState<{ holding: Holding; dps: number } | null>(null)
-  const groups = mergeInvest(useTodayGroups(setConfirmingPlan, (holding, dps) => setDividendFor({ holding, dps })))
+  const groups = mergeInvest(useTodayGroups((plan, date) => setConfirming({ plan, date }), (holding, dps) => setDividendFor({ holding, dps })))
 
   return (
     <>
@@ -406,7 +417,7 @@ export function TodayStack() {
           ))}
         </div>
       )}
-      <ConfirmDcaBuyForm open={!!confirmingPlan} plan={confirmingPlan} onClose={() => setConfirmingPlan(null)} />
+      <ConfirmDcaBuyForm open={!!confirming} plan={confirming?.plan ?? null} date={confirming?.date} onClose={() => setConfirming(null)} />
       <ConfirmDividendModal open={!!dividendFor} holding={dividendFor?.holding} initialDps={dividendFor?.dps} onClose={() => setDividendFor(null)} />
     </>
   )
