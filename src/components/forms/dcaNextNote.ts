@@ -9,7 +9,7 @@ const dayLabel = (iso: string) => {
 
 /**
  * The line under a logged DCA buy: what of this plan is still to log once `loggedDate` is done
- * (missed days of the past month, then today's buy), or else when the next buy is.
+ * (missed days of the past 14 days, then today's buy), or else when the next buy is.
  */
 export function dcaNextNote(plan: DcaPlan, loggedDate: string, now = new Date()): string {
   const today = localDateStr(now)

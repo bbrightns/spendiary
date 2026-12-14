@@ -293,18 +293,13 @@ describe('missedDailyBuys', () => {
     expect(missedDailyBuys(p, now)).toEqual(['2026-12-13'])
   })
 
-  it('looks back to the same date last month at most, and never counts today', () => {
+  it('looks back 14 days at most, and never counts today', () => {
     const p = daily({ confirmedDates: ['2026-10-01'] })
     const days = missedDailyBuys(p, now)
-    expect(days[0]).toBe('2026-11-14')
+    expect(days[0]).toBe('2026-11-30')
     expect(days[days.length - 1]).toBe('2026-12-13')
-    expect(days).toHaveLength(30)
+    expect(days).toHaveLength(14)
     expect(missedDailyBuys(daily({ confirmedDates: ['2026-12-13'] }), now)).toEqual([])
-  })
-
-  it("on the 31st, starts from last month's last day", () => {
-    const days = missedDailyBuys(daily({ confirmedDates: ['2026-01-01'] }), new Date(2026, 2, 31, 9, 0))
-    expect(days[0]).toBe('2026-02-28')
   })
 
   it('a new plan with nothing logged yet, or a weekly / monthly plan, misses nothing here', () => {
