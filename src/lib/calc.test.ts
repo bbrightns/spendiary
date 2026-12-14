@@ -293,9 +293,12 @@ describe('missedDailyBuys', () => {
     expect(missedDailyBuys(p, now)).toEqual(['2026-12-13'])
   })
 
-  it('looks back a week at most, and never counts today', () => {
-    const p = daily({ confirmedDates: ['2026-11-01'] })
-    expect(missedDailyBuys(p, now)).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'])
+  it('looks back 14 days at most, and never counts today', () => {
+    const p = daily({ confirmedDates: ['2026-10-01'] })
+    const days = missedDailyBuys(p, now)
+    expect(days[0]).toBe('2026-11-30')
+    expect(days[days.length - 1]).toBe('2026-12-13')
+    expect(days).toHaveLength(14)
     expect(missedDailyBuys(daily({ confirmedDates: ['2026-12-13'] }), now)).toEqual([])
   })
 

@@ -187,7 +187,7 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLog
   const payments = [...bills, ...loans, ...recurring].sort((a, b) => (a.days ?? 99) - (b.days ?? 99))
 
   // Missed first, then due today. A missed buy costs nothing, so it isn't red like an overdue bill.
-  // A daily plan lists each day it missed this past week, so each can be logged (or skipped) on its own day
+  // A daily plan lists each day it missed in the past 14 days, so each can be logged (or skipped) on its own day
   const dcaItem = (p: DcaPlan, date?: string): Item => {
     const today = !date && isBuyDayToday(p, now)
     const into = p.assetClass === 'cash' ? account(p.cashAccountId) : undefined
