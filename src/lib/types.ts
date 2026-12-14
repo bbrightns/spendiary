@@ -426,6 +426,8 @@ export interface SpendTransaction {
    * dividends received, DCA buys and Buy more. Their cash moves are already applied there.
    */
   source?: 'dividend' | 'dca' | 'buy' | 'fx'
+  /** Invest rows only (never stored): what the money bought, e.g. "+6,596 sats" */
+  units?: string
   /** A loan / installment payment: the liability it paid toward */
   liabilityId?: string
   /**

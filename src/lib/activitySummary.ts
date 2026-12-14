@@ -210,6 +210,23 @@ export function getCashDiffItems(log: HoldingLog): CashDiffItem[] {
   return items
 }
 
+/**
+ * Units a trade added or removed, as people read them: sats for BTC, gold baht (with grams) for gold,
+ * shares for stocks, units otherwise. "-" when there's no change.
+ */
+export function formatUnitChange(assetClass: AssetClass, unitDiff: number): { primary: string; secondary?: string } {
+  if (!(Math.abs(unitDiff) > 0.00001)) return { primary: '-' }
+  const sign = unitDiff > 0 ? '+' : ''
+  if (assetClass === 'crypto') return { primary: `${sign}${Math.round(unitDiff * SATS_PER_BTC).toLocaleString()} sats` }
+  if (assetClass === 'gold') {
+    const baht = unitDiff / GRAMS_PER_BAHT_GOLD
+    const formattedBaht = Number.isInteger(Number(baht.toFixed(4))) ? baht.toFixed(0) : baht.toFixed(4)
+    return { primary: `${sign}${formattedBaht} gold baht`, secondary: `(${sign}${unitDiff.toFixed(4)} g)` }
+  }
+  const n = unitDiff.toLocaleString(undefined, { maximumFractionDigits: 4 })
+  return { primary: `${sign}${n} ${assetClass === 'stock' ? 'shares' : 'units'}` }
+}
+
 export function getLogTransactionDetails(log: HoldingLog, usdThb?: number | null): {
   priceDisplay: string
   sharesDisplay: string
@@ -327,24 +344,7 @@ export function getLogTransactionDetails(log: HoldingLog, usdThb?: number | null
     let costDiff = log.action === 'add' ? currBasis : (currBasis - prevBasis)
 
     // Format units
-    let sharesDisplay = '-'
-    let sharesDisplaySecondary: string | undefined
-    if (Math.abs(unitDiff) > 0.00001) {
-      const sign = unitDiff > 0 ? '+' : ''
-      if (log.assetClass === 'crypto') {
-        const sats = Math.round(unitDiff * SATS_PER_BTC)
-        sharesDisplay = `${sign}${sats.toLocaleString()} sats`
-      } else if (log.assetClass === 'gold') {
-        const baht = unitDiff / GRAMS_PER_BAHT_GOLD
-        const formattedBaht = Number.isInteger(Number(baht.toFixed(4))) ? baht.toFixed(0) : baht.toFixed(4)
-        sharesDisplay = `${sign}${formattedBaht} gold baht`
-        sharesDisplaySecondary = `(${sign}${unitDiff.toFixed(4)} g)`
-      } else if (log.assetClass === 'stock') {
-        sharesDisplay = `${sign}${unitDiff.toLocaleString(undefined, { maximumFractionDigits: 4 })} shares`
-      } else {
-        sharesDisplay = `${sign}${unitDiff.toLocaleString(undefined, { maximumFractionDigits: 4 })} units`
-      }
-    }
+    const { primary: sharesDisplay, secondary: sharesDisplaySecondary } = formatUnitChange(log.assetClass, unitDiff)
 
     // Format price
     let priceDisplay = '-'

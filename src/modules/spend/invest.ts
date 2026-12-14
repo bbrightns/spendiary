@@ -3,6 +3,7 @@ import type { CashAccount, SpendTransaction, SpendiaryData } from '../../lib/typ
 import { localDateStr } from '../../lib/format'
 import { roundMoney } from '../../lib/money'
 import { convertMoney, dividendRecordCurrency } from '../../lib/dividendSchedule'
+import { formatUnitChange } from '../../lib/activitySummary'
 
 /** Money put into an investment (a DCA or Buy more row), not a savings DCA into your own account. */
 export const isInvested = (t: Pick<SpendTransaction, 'source' | 'toAccountId'>) => (t.source === 'dca' || t.source === 'buy') && !t.toAccountId
@@ -45,6 +46,11 @@ export function investTransactions(data: SpendiaryData, usdThb: number | null): 
     const states = logHoldingStates(log)
     const cash = logCashStates(log)
     const invested = log.delta ? log.delta.thb : (states.curr?.totalThbInvested ?? 0) - (states.prev?.totalThbInvested ?? 0)
+    // What the money bought ("+6,596 sats"); unset when the entry doesn't say
+    const unitsOf = (state: typeof states.curr) => state?.units ?? state?.totalUnits ?? 0
+    const unitDiff = log.delta ? log.delta.units : log.action === 'add' ? unitsOf(states.curr) : unitsOf(states.curr) - unitsOf(states.prev)
+    const bought = formatUnitChange(log.assetClass, unitDiff).primary
+    const units = bought === '-' ? undefined : bought
 
     if (log.dcaPlanId) {
       const plan = plans.get(log.dcaPlanId)
@@ -80,6 +86,7 @@ export function investTransactions(data: SpendiaryData, usdThb: number | null): 
         note: plan?.name ?? log.holdingName,
         createdAt: log.timestamp,
         source: 'dca',
+        units,
       })
       continue
     }
@@ -105,6 +112,7 @@ export function investTransactions(data: SpendiaryData, usdThb: number | null): 
       note: log.ticker && log.ticker !== log.holdingName ? `${log.holdingName} (${log.ticker})` : log.holdingName,
       createdAt: log.timestamp,
       source: 'buy',
+      units,
     })
   }
 
