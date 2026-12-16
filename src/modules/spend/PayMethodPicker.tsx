@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { ChevronDownIcon, CreditCardIcon, WalletIcon } from '../../components/icons'
 import { money, thb, thbSigned } from '../../lib/format'
+import { cardChipLabel } from './cardLabel'
 import type { PayMethod } from './useSpend'
 
 export const NOT_TRACKED = ''
@@ -55,6 +56,7 @@ export function PayMethodPicker({ label, methods, value, onChange, favoriteIds, 
               type="button"
               aria-pressed={active}
               onClick={() => onChange(m.id)}
+              title={m.kind === 'card' && m.last4 ? `${m.name} •• ${m.last4}` : undefined}
               className={`flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-left transition-all cursor-pointer active:scale-[0.98] ${
                 active
                   ? 'border-brand/50 bg-brand-soft ring-2 ring-brand/15'
@@ -66,7 +68,7 @@ export function PayMethodPicker({ label, methods, value, onChange, favoriteIds, 
               </span>
               <span className="min-w-0">
                 <span className={`block max-w-[9.5rem] truncate text-xs font-bold ${active ? 'text-brand-ink' : 'text-ink'}`}>
-                  {m.name}
+                  {m.kind === 'card' ? cardChipLabel(m) : m.name}
                 </span>
                 <span className="block text-2xs font-medium text-ink-muted tnum">
                   {m.id === defaultId && <span className="font-bold text-brand-ink">Default · </span>}
