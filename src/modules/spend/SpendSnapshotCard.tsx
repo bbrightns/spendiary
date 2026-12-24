@@ -83,7 +83,7 @@ export function SpendSnapshotCard({ className = '' }: { className?: string }) {
               role="img"
               aria-label={`Spent ${Math.round(spentPct * 100)}% of income this cycle`}
             >
-              <div className={`h-full rounded-full ${barCls}`} style={{ width: `${spentPct * 100}%` }} />
+              <div className={`progress-candy h-full rounded-full ${barCls}`} style={{ width: `${spentPct * 100}%` }} />
             </div>
             <div className="mt-2 flex items-center justify-between gap-3 text-xs">
               <span className="flex items-center gap-1.5 text-ink-muted">

@@ -19,11 +19,18 @@ function getStoredTheme(): Theme {
   return 'light'
 }
 
+/** The browser/PWA bar colour: each look's canvas in light and dark */
+export function themeColor(dark: boolean): string {
+  const mochi = document.documentElement.classList.contains('look-mochi')
+  if (mochi) return dark ? '#1c1526' : '#fff5f2'
+  return dark ? '#0f1117' : '#fbfbfd'
+}
+
 function applyTheme(theme: Theme) {
   const dark = theme === 'dark' || (theme === 'system' && prefersDark())
   document.documentElement.classList.toggle('dark', dark)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', dark ? '#0f1117' : '#fbfbfd')
+  if (meta) meta.setAttribute('content', themeColor(dark))
 }
 
 // One theme for the whole app. Each component used to keep its own copy, so a copy left

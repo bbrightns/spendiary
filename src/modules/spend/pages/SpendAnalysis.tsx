@@ -406,7 +406,7 @@ export function SpendAnalysis() {
                       <div className="flex items-center justify-between gap-3 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-semibold text-ink">
                           {Icon && (
-                            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${TONES[tone].chip}`}>
+                            <span className={`cat-sticker grid h-7 w-7 shrink-0 place-items-center rounded-lg ${TONES[tone].chip}`}>
                               <Icon className="h-4 w-4" />
                             </span>
                           )}
@@ -465,7 +465,7 @@ export function SpendAnalysis() {
             const Icon = cat?.icon
             return (
               <li key={`${h.categoryId}-${h.subcategory}`} className="flex items-center gap-3 py-2.5">
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${TONES[cat?.tone ?? 'slate'].chip}`}>
+                <span className={`cat-sticker grid h-8 w-8 shrink-0 place-items-center rounded-lg ${TONES[cat?.tone ?? 'slate'].chip}`}>
                   {Icon && <Icon className="h-4 w-4" />}
                 </span>
                 <span className="min-w-0 flex-1">

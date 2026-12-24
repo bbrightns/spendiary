@@ -221,7 +221,7 @@ export function TrendsCard({ end, txns, cycle }: { end: Period; txns: SpendTrans
               const Icon = cat?.icon
               return (
                 <li key={c.id} className="flex items-center gap-3 py-2.5">
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${tone.chip}`}>{Icon && <Icon className="h-4 w-4" />}</span>
+                  <span className={`cat-sticker grid h-8 w-8 shrink-0 place-items-center rounded-lg ${tone.chip}`}>{Icon && <Icon className="h-4 w-4" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{cat?.label ?? 'Other'}</span>
                     <span className="block text-xs text-ink-muted tnum">

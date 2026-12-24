@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
 
   // Navigation and search history
   navStyle: 'spendiary.nav_style',
+  // Which theme: Classic or Mochi (light/dark is `theme`)
+  look: 'spendiary.look',
   lastSide: 'spendiary.last_side',
   lastSpendPath: 'spendiary.last_spend_path',
   lastInvestPath: 'spendiary.last_invest_path',

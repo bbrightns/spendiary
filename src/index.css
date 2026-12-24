@@ -93,6 +93,12 @@
   --color-flame-ink: #c2410c;
   --color-flame-face: #3b1d0e;
 
+  /* Mochi theme's save burst: hearts and baht coins */
+  --color-burst-heart: #ff6f9c;
+  --color-burst-coin: #ffc94d;
+  --color-burst-coin-edge: #e59a12;
+  --color-burst-coin-ink: #a8650a;
+
   /* Landing page: light only, so these copy the light tokens and are never overridden by .dark */
   --color-landing-surface: #ffffff;
   --color-landing-ink: #090d16;
@@ -862,4 +868,180 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 .is-test-mode {
   --test-banner: 36px;
+}
+
+/* ── Mochi theme (Settings → Appearance → Theme) ─────────────────────────────
+   <html class="look-mochi"> swaps the tokens: strawberry-milk pastels in light, a starry plum
+   night in dark. Rounder cards with a solid "toy" edge, Nunito type, and a few playful touches
+   (squishy buttons, wiggling tabs, candy bars, sticker icons, hearts and coins on save).
+   Classic is untouched: every rule here starts with .look-mochi. */
+.look-mochi {
+  --font-sans: 'Nunito', 'IBM Plex Sans Thai Looped', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Nunito', 'IBM Plex Sans Thai Looped', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #fff5f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fff0f3;
+  --color-ink: #3b2433;
+  --color-ink-hover: #2a1824;
+  --color-ink-soft: #5c4352;
+  --color-ink-muted: #7c5e70;
+  --color-ink-faint: #85677a;
+  --color-ink-deep: #4a2f40;
+  --color-line: #f6dfe5;
+  --color-line-strong: #efcdd8;
+
+  /* Berry: white text on it keeps 4.6:1 */
+  --color-brand: #d6336c;
+  --color-brand-soft: #ffe3ec;
+  --color-brand-ink: #a61e4d;
+  --color-link: #c2255c;
+  --color-primary: #d6336c;
+  --color-primary-hover: #c2255c;
+
+  --color-spend-soft: #d3f4e4;
+
+  --radius-card: 1.875rem;
+  --shadow-soft: 0 3px 0 var(--color-line), 0 10px 26px -14px rgb(201 58 108 / 0.28);
+  --shadow-lift: 0 4px 0 var(--color-line-strong), 0 20px 40px -16px rgb(201 58 108 / 0.34);
+}
+
+.look-mochi.dark {
+  --color-canvas: #1c1526;
+  --color-surface: #271e33;
+  --color-surface-muted: #30263d;
+  --color-ink: #fbeff5;
+  --color-ink-hover: #ffffff;
+  --color-ink-soft: #e3cddb;
+  --color-ink-muted: #b9a2b6;
+  --color-ink-faint: #ab94a8;
+  --color-ink-deep: #f3dbe8;
+  --color-line: #3a2e4a;
+  --color-line-strong: #4a3d5a;
+
+  --color-brand: #d6336c;
+  --color-brand-soft: #4a2840;
+  --color-brand-ink: #ffc2d6;
+  --color-link: #ff9ebf;
+  --color-primary: #d6336c;
+  --color-primary-hover: #c2255c;
+
+  --color-spend-soft: rgb(94 224 168 / 0.16);
+  --color-flame-soft: #3b2a24;
+
+  --shadow-soft: 0 3px 0 rgb(0 0 0 / 0.3), 0 10px 26px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 4px 0 rgb(0 0 0 / 0.35), 0 20px 44px -16px rgb(0 0 0 / 0.7);
+}
+
+html.look-mochi {
+  background-color: var(--color-canvas);
+}
+
+/* Light: faint pink polka dots. Dark: two layers of small stars. */
+.look-mochi body,
+.look-mochi .app-canvas-bg {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(#f7d3dd 1.4px, transparent 1.8px);
+  background-size: 22px 22px;
+  background-attachment: fixed;
+  background-repeat: repeat;
+}
+.look-mochi.dark body,
+.look-mochi.dark .app-canvas-bg {
+  background-image:
+    radial-gradient(rgb(255 240 250 / 0.5) 1px, transparent 1.5px),
+    radial-gradient(rgb(255 190 225 / 0.3) 1px, transparent 1.4px);
+  background-size: 61px 67px, 37px 41px;
+  background-position: 0 0, 19px 23px;
+}
+
+/* Rounder, chunkier type */
+.look-mochi h1,
+.look-mochi h2,
+.look-mochi h3 {
+  letter-spacing: -0.005em;
+}
+
+/* Squishy presses: buttons and tabs shrink a little and spring back */
+.look-mochi :is(button, a[aria-current], .nav-split-tab):not(:disabled) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale, transform;
+}
+.look-mochi :is(button, .nav-split-tab):not(:disabled):active {
+  scale: 0.93;
+  transition: scale 90ms ease-out;
+}
+.look-mochi :is(button, .nav-split-tab):not(:disabled) {
+  transition-timing-function: cubic-bezier(0.34, 1.8, 0.5, 1);
+  transition-duration: 320ms;
+}
+
+/* The tab you land on does a happy wiggle */
+.look-mochi nav [aria-current='page'] svg {
+  animation: mochi-wiggle 0.55s ease both;
+}
+@keyframes mochi-wiggle {
+  0% { rotate: 0deg; scale: 1; }
+  25% { rotate: -14deg; scale: 1.15; }
+  55% { rotate: 10deg; scale: 1.1; }
+  80% { rotate: -4deg; scale: 1; }
+  100% { rotate: 0deg; scale: 1; }
+}
+
+/* Category icons as tilted die-cut stickers */
+.look-mochi .cat-sticker {
+  box-shadow: 0 0 0 2.5px var(--color-surface), 0 3px 8px -2px rgb(60 20 40 / 0.25);
+  rotate: -5deg;
+}
+.look-mochi li:nth-child(even) .cat-sticker,
+.look-mochi .cat-sticker:nth-of-type(even) {
+  rotate: 4deg;
+}
+
+/* Candy-striped progress bars that drift slowly */
+.look-mochi .progress-candy {
+  background-image: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.3) 0 5px, transparent 5px 10px);
+  background-size: 28px 28px;
+  animation: mochi-candy 1.8s linear infinite;
+}
+@keyframes mochi-candy {
+  from { background-position: 0 0; }
+  to { background-position: 28px 0; }
+}
+
+/* Shown only in Mochi (e.g. the flame buddy next to Home's greeting) */
+.mochi-only {
+  display: none;
+}
+.look-mochi .mochi-only {
+  display: block;
+}
+
+/* Save burst: hearts and coins float up from the + */
+.mochi-burst-bit {
+  position: absolute;
+  animation: mochi-fly 1.15s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes mochi-fly {
+  from { transform: translate(0, 0) scale(0.3); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); opacity: 0; }
+}
+.mochi-burst-note {
+  animation: mochi-note 1.3s cubic-bezier(0.34, 1.6, 0.5, 1) both;
+}
+@keyframes mochi-note {
+  0% { transform: translate(-50%, 12px) scale(0.6); opacity: 0; }
+  20% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  80% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -10px) scale(0.95); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look-mochi nav [aria-current='page'] svg,
+  .look-mochi .progress-candy {
+    animation: none;
+  }
+  .look-mochi :is(button, .nav-split-tab):not(:disabled):active {
+    scale: 1;
+  }
 }

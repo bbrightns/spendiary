@@ -54,7 +54,7 @@ export function GoalsSection() {
                 onClick={() => setSheet({ open: true, goal: g })}
               >
                 <div className="flex items-start gap-3">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone.chip}`}>
+                  <span className={`cat-sticker grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone.chip}`}>
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -67,7 +67,7 @@ export function GoalsSection() {
                   <span className="shrink-0 text-sm font-bold text-ink tnum">{Math.round(p.pct)}%</span>
                 </div>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-muted">
-                  <div className={`h-full rounded-full ${p.done ? 'bg-gain' : tone.bar}`} style={{ width: `${p.pct}%` }} />
+                  <div className={`progress-candy h-full rounded-full ${p.done ? 'bg-gain' : tone.bar}`} style={{ width: `${p.pct}%` }} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs tnum">
                   <span className="text-ink-muted">
