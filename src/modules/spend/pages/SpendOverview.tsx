@@ -23,7 +23,7 @@ import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
 import { HomeAnalysisCard } from '../HomeAnalysisCard'
 import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
-import { DayStamp, FlameBuddy, Sticker } from '../StreakArt'
+import { DayStamp, FlameBuddy, PiggyStamp, Sticker } from '../StreakArt'
 import { StickerBook } from '../StickerBook'
 import { countsAsLogged, MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
 import { useStreak } from '../useStreak'
@@ -96,7 +96,7 @@ export function SpendOverview() {
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const [bookOpen, setBookOpen] = useState(false)
-  const { logged, streak, best, earned } = useStreak()
+  const { logged, noSpend: piggyDays, streak, best, earned } = useStreak()
   const noSpend = (settings.noSpendDays ?? []).includes(day)
   const stickerCount = MILESTONES.filter((m) => earned[m.id]).length
   const nextSticker = nextMilestone(streak.length)
@@ -295,13 +295,14 @@ export function SpendOverview() {
             const dt = parse(d.date)
             const stamped = logged.has(d.date)
             const sticker = stamped ? milestoneOn(logged, d.date) : undefined
+            const piggy = piggyDays.has(d.date)
             return (
               <button
                 key={d.date}
                 type="button"
                 role="tab"
                 aria-selected={on}
-                aria-label={`${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${stamped ? ', logged' : ''}${sticker ? `, ${sticker.name} sticker` : ''}`}
+                aria-label={`${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${piggy ? ', no-spend day' : stamped ? ', logged' : ''}${sticker ? `, ${sticker.name} sticker` : ''}`}
                 onClick={() => setDay(d.date)}
                 className={`relative flex flex-col items-center rounded-xl border py-1.5 transition-colors cursor-pointer ${
                   on ? 'border-primary bg-primary text-white' : 'border-line text-ink-muted hover:bg-surface-muted/60'
@@ -309,8 +310,12 @@ export function SpendOverview() {
               >
                 <span className="text-2xs font-semibold">{dt.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
                 <span className={`text-base font-bold tnum ${on ? '' : 'text-ink'}`}>{dt.getDate()}</span>
-                {/* A logged day gets a little flame stamp; the day a streak hit a milestone wears its sticker */}
-                <DayStamp className={`mt-0.5 h-3 w-3 ${stamped ? (on ? 'text-white' : 'text-flame') : 'text-transparent'}`} />
+                {/* A logged day gets a little flame stamp (a piggy bank when you marked it "No spending"); the day a streak hit a milestone wears its sticker */}
+                {piggy ? (
+                  <PiggyStamp className={`mt-0.5 h-3 w-3 ${on ? 'text-white' : 'text-piggy'}`} />
+                ) : (
+                  <DayStamp className={`mt-0.5 h-3 w-3 ${stamped ? (on ? 'text-white' : 'text-flame') : 'text-transparent'}`} />
+                )}
                 {sticker && <Sticker milestone={sticker} size="xs" className="absolute -right-2 -top-3" />}
               </button>
             )
@@ -327,8 +332,8 @@ export function SpendOverview() {
         {dayTxns.length === 0 ? (
           noSpend ? (
             <EmptyState
-              icon={<DayStamp className="h-7 w-7" />}
-              accent="var(--color-flame)"
+              icon={<PiggyStamp className="h-7 w-7" />}
+              accent="var(--color-piggy)"
               title="No-spend day"
               description="Stamped. It counts toward your streak."
               action={

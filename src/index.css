@@ -92,6 +92,9 @@
   --color-flame-soft: #fff1e6;
   --color-flame-ink: #c2410c;
   --color-flame-face: #3b1d0e;
+  /* "No spending" days wear a piggy bank stamp instead of the flame */
+  --color-piggy: #f06595;
+  --color-piggy-soft: #ffe8f0;
 
   /* Mochi theme's save burst: hearts and baht coins */
   --color-burst-heart: #ff6f9c;
@@ -204,6 +207,8 @@
   /* Logging streak: same flame, soft tint and text lighter for the dark surface */
   --color-flame-soft: #2e1c14;
   --color-flame-ink: #fb923c;
+  --color-piggy: #f783ac;
+  --color-piggy-soft: #3a1f2d;
 }
 
 @layer base {

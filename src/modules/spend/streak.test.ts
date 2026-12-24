@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestStreak, currentStreak, loggedDays, milestoneOn, newStickers, nextMilestone, toggleNoSpend } from './streak'
+import { bestStreak, currentStreak, loggedDays, milestoneOn, newStickers, nextMilestone, noSpendOnlyDays, toggleNoSpend } from './streak'
 
 const tx = (date: string, extra: Record<string, unknown> = {}) => ({ date, ...extra })
 
@@ -10,6 +10,13 @@ describe('loggedDays', () => {
       ['2026-12-24'],
     )
     expect([...days].sort()).toEqual(['2026-12-20', '2026-12-23', '2026-12-24'])
+  })
+})
+
+describe('noSpendOnlyDays', () => {
+  it('keeps no-spend days without an entry of your own; Invest rows leave the piggy bank on', () => {
+    const days = noSpendOnlyDays([tx('2026-12-20'), tx('2026-12-21', { source: 'dca' })], ['2026-12-20', '2026-12-21', '2026-12-22'])
+    expect([...days].sort()).toEqual(['2026-12-21', '2026-12-22'])
   })
 })
 

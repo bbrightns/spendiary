@@ -45,6 +45,20 @@ export function DayStamp({ className = '' }: { className?: string }) {
   )
 }
 
+const PIGGY =
+  'M11 7.2c-4.9 0-8.6 2.9-8.6 6.6 0 2.1 1.1 3.9 2.9 5.1V21a1 1 0 0 0 1 1h1.6a1 1 0 0 0 1-1v-1.1c.7.1 1.4.2 2.1.2s1.4-.1 2.1-.2V21a1 1 0 0 0 1 1h1.6a1 1 0 0 0 1-1v-2.1c1-.7 1.8-1.5 2.3-2.5h1a1.4 1.4 0 0 0 1.4-1.4v-2.6a1.4 1.4 0 0 0-1.4-1.4h-1.1c-.5-.9-1.2-1.7-2-2.3l.5-2.6a.6.6 0 0 0-.8-.6l-2.4 1.1c-.9-.2-1.8-.3-2.8-.3z'
+
+/** A "No spending" day's stamp: a piggy bank with a coin dropping in. `className` sets size and colour (fill-current). */
+export function PiggyStamp({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <circle cx="10.5" cy="3.6" r="2.6" className="fill-current" />
+      <path d={PIGGY} className="fill-current" />
+      <path d="M2.6 12.6c-1.3-.2-1.9-1.4-1.2-2.2" fill="none" strokeWidth="1.3" strokeLinecap="round" className="stroke-current" />
+    </svg>
+  )
+}
+
 const ICONS: Record<StickerId, LucideIcon> = {
   d3: Sprout,
   d5: Star,
