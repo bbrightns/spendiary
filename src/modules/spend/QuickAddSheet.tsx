@@ -168,7 +168,7 @@ export function QuickAddSheet() {
         const otherCash = ms.filter((m) => m.kind === 'cash' && m.id !== from).sort((a, b) => Number(!!a.locked) - Number(!!b.locked))[0]?.id
         setAccountId(from)
         setToAccountId(t === 'transfer' && draft.accountId ? otherCash ?? (d.to !== from ? d.to : NO_WALLET) : d.to === from ? NO_WALLET : d.to)
-        setDate(localDateStr())
+        setDate(detail.date && /^\d{4}-\d{2}-\d{2}$/.test(detail.date) ? detail.date : localDateStr())
         setTime(nowTime())
         setSubcategory('')
         setNote(draft.note ?? '')

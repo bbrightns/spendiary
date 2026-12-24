@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../../../components/ui/Card'
 import { PageHeader } from '../../../components/layout/PageHeader'
@@ -12,7 +12,7 @@ import { getRandomGreeting, localDateStr, thb } from '../../../lib/format'
 import { useData } from '../../../store/DataContext'
 import { countsInBudget, dayAllowance, inPeriod, periodFor, shiftDate, spendOf, type DayStatus } from '../logic'
 import { RecurringDue } from '../RecurringDue'
-import { openQuickAdd } from '../sheetEvents'
+import { openQuickAdd, setQuickAddDay } from '../sheetEvents'
 import { TodayStack } from '../TodayStack'
 import { TxnRow } from '../TxnRow'
 import { useSpend } from '../useSpend'
@@ -61,6 +61,11 @@ export function SpendOverview() {
   const today = localDateStr()
   const period = useMemo(() => periodFor(today, settings.cycle), [today, settings.cycle])
   const [day, setDay] = useState(today)
+  // While a past day is picked, + (and every other Add) starts the new entry on that day
+  useEffect(() => {
+    setQuickAddDay(day === today ? null : day)
+    return () => setQuickAddDay(null)
+  }, [day, today])
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const userName = useData().data.userName
@@ -203,7 +208,7 @@ export function SpendOverview() {
             icon={<WalletIcon className="h-7 w-7" />}
             title={day === today ? 'Nothing logged today' : 'Nothing logged this day'}
             description="Tap + to record what you spend or earn."
-            action={day === today ? <AddButton onClick={() => openQuickAdd()} label="Add transaction" /> : undefined}
+            action={<AddButton onClick={() => openQuickAdd()} label="Add transaction" />}
           />
         ) : (
           <>
