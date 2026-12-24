@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { TextLink } from '../../components/ui/TextLink'
+import { useLook } from '../../hooks/useLook'
 import { localDateStr, thb } from '../../lib/format'
 import { getCategory } from './categories'
 import { InsightLines } from './InsightLines'
@@ -22,6 +23,7 @@ const daysBetween = (a: string, b: string) => {
 /** A short read of this month: the findings Analysis leads with, and where the money went. */
 export function HomeAnalysisCard() {
   const { transactions, settings } = useSpend()
+  const mochi = useLook().look === 'mochi'
   const today = localDateStr()
   const period = useMemo(() => periodFor(today, settings.cycle), [today, settings.cycle])
   const inRange = useMemo(() => transactions.filter((t) => inPeriod(period, t.date)), [transactions, period])
@@ -57,10 +59,33 @@ export function HomeAnalysisCard() {
       ) : (
         <>
           {insights.length > 0 && (
-            <div className="mt-3 text-sm text-ink-muted">
+            // Mochi: the findings sit in a soft pink bubble, like a note from a friend
+            <div className={mochi ? 'mt-3 rounded-2xl bg-brand-soft px-3.5 py-2.5 text-sm text-ink-soft' : 'mt-3 text-sm text-ink-muted'}>
               <InsightLines insights={insights} rangeName="month" current />
             </div>
           )}
+          {mochi ? (
+            // Mochi: the top categories as a row of sticker tiles
+            <ul className="mt-4 grid grid-cols-3 gap-2.5">
+              {top.map(({ categoryId, amount }) => {
+                const cat = getCategory(categoryId)
+                const Icon = cat?.icon
+                const share = totals.expense > 0 ? (amount / totals.expense) * 100 : 0
+                return (
+                  <li key={categoryId} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-line px-2 py-3 text-center">
+                    <span className={`cat-sticker grid h-11 w-11 place-items-center rounded-2xl ${TONES[cat?.tone ?? 'slate'].chip}`}>
+                      {Icon && <Icon className="h-5 w-5" />}
+                    </span>
+                    <span className="w-full truncate text-xs font-bold text-ink">{cat?.label ?? 'Other'}</span>
+                    <span className="text-xs font-semibold leading-tight text-ink-soft tnum">
+                      {thb(amount)}
+                      <span className="block text-ink-muted">{Math.round(share)}%</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
           <ul className="mt-4 space-y-3">
             {top.map(({ categoryId, amount }) => {
               const cat = getCategory(categoryId)
@@ -90,6 +115,7 @@ export function HomeAnalysisCard() {
               )
             })}
           </ul>
+          )}
         </>
       )}
     </Card>
