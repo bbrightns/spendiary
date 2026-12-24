@@ -26,11 +26,23 @@ export interface QuickAddDetail {
   hint?: string
   /** Saving marks this recurring occurrence as done */
   recurring?: { id: string; date: string; name: string }
+  /** The date a new entry starts on (YYYY-MM-DD); today when left out */
+  date?: string
+}
+
+// The past day picked on Home's day strip, if any: a new entry opened while it's on screen goes on that day
+let viewedDay: string | null = null
+
+/** Home calls this when its picked day changes (null for today, or when Home closes). */
+export function setQuickAddDay(day: string | null) {
+  viewedDay = day
 }
 
 /** Open the Quick Add sheet from anywhere in the app. */
 export function openQuickAdd(detail: QuickAddDetail = {}) {
-  window.dispatchEvent(new CustomEvent<QuickAddDetail>(SHEET_EVENTS.quickAdd, { detail }))
+  const fresh = !detail.editId && !detail.prefill && !detail.date
+  const withDay = fresh && viewedDay ? { ...detail, date: viewedDay } : detail
+  window.dispatchEvent(new CustomEvent<QuickAddDetail>(SHEET_EVENTS.quickAdd, { detail: withDay }))
 }
 
 /** Open the statement import sheet from anywhere. */
