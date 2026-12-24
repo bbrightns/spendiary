@@ -130,6 +130,7 @@ export function SpendOverview() {
       }),
     [transactions, today],
   )
+  const daySpent = days.find((d) => d.date === day)?.spent ?? 0
   const dayTxns = transactions.filter((t) => t.date === day)
   const st = STATUS[allowance.status]
   const leftText = `${allowance.leftToday < 0 ? '−' : ''}${thb(Math.abs(allowance.leftToday))}`
@@ -258,7 +259,7 @@ export function SpendOverview() {
         <button
           type="button"
           onClick={() => setBookOpen(true)}
-          className="-mx-1 mb-3 flex w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-2xl bg-flame-soft px-3 py-2 text-left cursor-pointer"
+          className="-mx-1 mb-4 flex w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-2xl bg-flame-soft px-3 py-2 text-left cursor-pointer"
           aria-label={`${streak.length}-day streak, ${stickerCount} of ${MILESTONES.length} stickers. Open the sticker book`}
         >
           <FlameBuddy className={`h-9 w-8 shrink-0 ${streak.today ? 'animate-flame-bob' : ''}`} awake={streak.today} />
@@ -266,13 +267,13 @@ export function SpendOverview() {
             <span className="block font-display text-sm font-extrabold text-flame-ink tnum">
               {streak.length > 0 ? `${streak.length}-day streak` : 'Start a streak'}
             </span>
-            <span className="block truncate text-xs text-ink-muted">
+            <span className="block text-xs text-ink-muted">
               {!streak.today
                 ? streak.length > 0
-                  ? 'Log today to keep it going'
+                  ? 'Log today to keep it'
                   : 'Log anything today for your first stamp'
                 : nextSticker
-                  ? `${nextSticker.days - streak.length} more ${nextSticker.days - streak.length === 1 ? 'day' : 'days'} to ${nextSticker.name}`
+                  ? `${nextSticker.days - streak.length} more to ${nextSticker.name}`
                   : 'Every sticker collected'}
             </span>
           </span>
@@ -310,7 +311,7 @@ export function SpendOverview() {
                 <span className={`text-base font-bold tnum ${on ? '' : 'text-ink'}`}>{dt.getDate()}</span>
                 {/* A logged day gets a little flame stamp; the day a streak hit a milestone wears its sticker */}
                 <DayStamp className={`mt-0.5 h-3 w-3 ${stamped ? (on ? 'text-white' : 'text-flame') : 'text-transparent'}`} />
-                {sticker && <Sticker milestone={sticker} size="xs" className="absolute -right-1.5 -top-2" />}
+                {sticker && <Sticker milestone={sticker} size="xs" className="absolute -right-2 -top-3" />}
               </button>
             )
           })}
@@ -318,7 +319,10 @@ export function SpendOverview() {
 
         <div className="mt-4 flex items-center justify-between">
           <h2 className="font-display text-lg font-extrabold text-ink">{day === today ? 'Today' : parse(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
-          <span className="text-sm font-bold text-ink tnum">−{thb(days.find((d) => d.date === day)?.spent ?? 0, true)}</span>
+          <span className="text-sm font-bold text-ink tnum">
+            {daySpent > 0 && '−'}
+            {thb(daySpent, true)}
+          </span>
         </div>
         {dayTxns.length === 0 ? (
           noSpend ? (
@@ -366,8 +370,8 @@ export function SpendOverview() {
             {/* Only rows from Invest (a DCA buy, a dividend): nothing you logged, so the day can still be stamped */}
             {!dayTxns.some(countsAsLogged) && (
               <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3">
-                <span className="text-xs text-ink-muted">{noSpend ? 'No-spend day, stamped.' : 'Spent nothing else this day?'}</span>
-                <Button variant="secondary" size="sm" onClick={() => updateSettings({ noSpendDays: toggleNoSpend(settings.noSpendDays, day) })}>
+                <span className="text-xs text-ink-muted">{noSpend ? 'No-spend day, stamped.' : 'Spent nothing else?'}</span>
+                <Button variant="secondary" size="sm" className="shrink-0 whitespace-nowrap" onClick={() => updateSettings({ noSpendDays: toggleNoSpend(settings.noSpendDays, day) })}>
                   {noSpend ? 'Undo' : 'No spending'}
                 </Button>
               </div>
