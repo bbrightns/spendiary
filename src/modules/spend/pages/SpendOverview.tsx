@@ -24,7 +24,7 @@ import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
 import { DayStamp, FlameBuddy, Sticker } from '../StreakArt'
 import { StickerBook } from '../StickerBook'
-import { MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
+import { countsAsLogged, MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
 import { useStreak } from '../useStreak'
 
 const STATUS: Record<DayStatus, { label: string; stroke: string }> = {
@@ -200,7 +200,7 @@ export function SpendOverview() {
             <span className="block truncate text-xs text-ink-muted">
               {!streak.today
                 ? streak.length > 0
-                  ? 'Log something today to keep it going'
+                  ? 'Log today to keep it going'
                   : 'Log anything today for your first stamp'
                 : nextSticker
                   ? `${nextSticker.days - streak.length} more ${nextSticker.days - streak.length === 1 ? 'day' : 'days'} to ${nextSticker.name}`
@@ -292,6 +292,15 @@ export function SpendOverview() {
             {dayTxns.length > DAY_LIMIT && (
               <div className="mt-2 border-t border-line pt-3 text-center">
                 <TextLink to={`/spend/txns?from=${day}&to=${day}`}>See all {dayTxns.length} →</TextLink>
+              </div>
+            )}
+            {/* Only rows from Invest (a DCA buy, a dividend): nothing you logged, so the day can still be stamped */}
+            {!dayTxns.some(countsAsLogged) && (
+              <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3">
+                <span className="text-xs text-ink-muted">{noSpend ? 'No-spend day, stamped.' : 'Spent nothing else this day?'}</span>
+                <Button variant="secondary" size="sm" onClick={() => updateSettings({ noSpendDays: toggleNoSpend(settings.noSpendDays, day) })}>
+                  {noSpend ? 'Undo' : 'No spending'}
+                </Button>
               </div>
             )}
           </>

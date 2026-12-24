@@ -73,18 +73,19 @@ export function currentStreak(logged: Set<string>, today: string): Streak {
   return { length: runEndingOn(logged, shiftDate(today, -1)), today: false }
 }
 
-/** Longest run ever */
-export function bestStreak(logged: Set<string>): number {
+/** Longest run up to today; entries dated ahead haven't happened yet */
+export function bestStreak(logged: Set<string>, today: string): number {
   let best = 0
-  for (const d of logged) {
+  const past = new Set([...logged].filter((d) => d <= today))
+  for (const d of past) {
     // Only count from the first day of each run
-    if (logged.has(shiftDate(d, -1))) continue
-    best = Math.max(best, runEndingOnForward(logged, d))
+    if (past.has(shiftDate(d, -1))) continue
+    best = Math.max(best, runStartingOn(past, d))
   }
   return best
 }
 
-function runEndingOnForward(logged: Set<string>, start: string): number {
+function runStartingOn(logged: Set<string>, start: string): number {
   let n = 0
   let d = start
   while (logged.has(d)) {

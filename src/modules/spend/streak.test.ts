@@ -31,8 +31,11 @@ describe('currentStreak', () => {
 
 describe('milestones', () => {
   it('finds the best run', () => {
-    expect(bestStreak(new Set(['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06', '2026-12-07']))).toBe(3)
-    expect(bestStreak(new Set())).toBe(0)
+    expect(bestStreak(new Set(['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06', '2026-12-07']), '2026-12-07')).toBe(3)
+    expect(bestStreak(new Set(), '2026-12-07')).toBe(0)
+  })
+  it('leaves entries dated ahead out of the best run', () => {
+    expect(bestStreak(new Set(['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09']), '2026-12-07')).toBe(2)
   })
   it('marks the day a run hits a milestone', () => {
     const logged = new Set(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])

@@ -31,6 +31,9 @@ export const STORAGE_KEYS = {
   lastSyncedTime: 'spendiary.last_synced_time',
   testData: 'spendiary.test_data',
 
+  // The day the logging-streak popup last showed (once a day per device)
+  streakShownOn: 'spendiary.streak_shown_on',
+
   // One-time hints
   todayDcaHintSeen: 'spendiary.hint_today_dca_seen',
 } as const
@@ -41,6 +44,7 @@ const PERSONAL_KEYS = [
   STORAGE_KEYS.tradesRecentSearches,
   STORAGE_KEYS.paletteRecent,
   STORAGE_KEYS.paletteUsage,
+  STORAGE_KEYS.streakShownOn,
 ]
 
 /**

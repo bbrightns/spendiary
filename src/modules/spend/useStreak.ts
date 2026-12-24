@@ -9,7 +9,7 @@ export function useStreak() {
   const today = localDateStr()
   const logged = useMemo(() => loggedDays(transactions, settings.noSpendDays), [transactions, settings.noSpendDays])
   const streak = useMemo(() => currentStreak(logged, today), [logged, today])
-  const best = useMemo(() => bestStreak(logged), [logged])
+  const best = useMemo(() => bestStreak(logged, today), [logged, today])
   const earned = (settings.streakStickers ?? {}) as Partial<Record<StickerId, string>>
   return { today, logged, streak, best, earned, settings, updateSettings }
 }

@@ -3,14 +3,13 @@ import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { ConfettiBurst } from '../../components/ui/ConfettiBurst'
 import { CheckIcon } from '../../components/icons'
+import { STORAGE_KEYS } from '../../lib/storageKeys'
+import { useToast } from '../../store/ToastContext'
 import { shiftDate } from './logic'
 import { DayStamp, FlameBuddy, Sticker } from './StreakArt'
 import { StickerBook } from './StickerBook'
 import { newStickers, nextMilestone, type Milestone } from './streak'
 import { useStreak } from './useStreak'
-
-/** The day the popup last showed on this device, so logging a second entry (or deleting and re-adding) doesn't repeat it */
-const SHOWN_KEY = 'spendiary:streakShownOn'
 
 interface Shown {
   length: number
@@ -24,9 +23,10 @@ const parse = (s: string) => {
   return new Date(y, m - 1, d)
 }
 
+/** The day the popup last showed on this device, so a second entry (or deleting and re-adding) doesn't repeat it */
 function lastShown(): string | null {
   try {
-    return localStorage.getItem(SHOWN_KEY)
+    return localStorage.getItem(STORAGE_KEYS.streakShownOn)
   } catch {
     return null
   }
@@ -34,7 +34,7 @@ function lastShown(): string | null {
 
 function markShown(day: string) {
   try {
-    localStorage.setItem(SHOWN_KEY, day)
+    localStorage.setItem(STORAGE_KEYS.streakShownOn, day)
   } catch {
     // Private mode: the popup may show again, which is harmless
   }
@@ -46,6 +46,7 @@ function markShown(day: string) {
  */
 export function StreakCelebration() {
   const { today, logged, streak, best, earned, updateSettings } = useStreak()
+  const { toasts, result, dismissToast } = useToast()
   const [shown, setShown] = useState<Shown | null>(null)
   const [count, setCount] = useState(0)
   const [bookOpen, setBookOpen] = useState(false)
@@ -61,8 +62,11 @@ export function StreakCelebration() {
       updateSettings({ streakStickers: { ...earned, ...Object.fromEntries(fresh.map((m) => [m.id, today])) } })
     }
     const firstToday = before === false && streak.today && lastShown() !== today
-    if (!firstToday && fresh.length === 0) return
-    if (streak.today) markShown(today)
+    if (!firstToday && fresh.length === 0) {
+      // Undone while the popup was waiting its turn: nothing left to celebrate
+      setShown((s) => (s && streak.length < s.length ? null : s))
+      return
+    }
     const rollFrom = firstToday ? streak.length - 1 : streak.length
     setShown({ length: streak.length, rollFrom, stickers: fresh })
     setCount(rollFrom)
@@ -71,12 +75,24 @@ export function StreakCelebration() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streak.length, streak.today, today])
 
+  // Wait for a payment's result popup, or a toast with Undo on it, so neither gets covered
+  const open = !!shown && !result && !toasts.some((t) => t.action)
+
+  useEffect(() => {
+    if (open && streak.today) markShown(today)
+  }, [open, streak.today, today])
+
+  // The popup says it better than a plain "saved" toast, which would sit on top of the week's stamps
+  useEffect(() => {
+    if (open) toasts.forEach((t) => dismissToast(t.id))
+  }, [open, toasts, dismissToast])
+
   // Roll the count up once the popup has risen
   useEffect(() => {
-    if (!shown || shown.rollFrom === shown.length) return
+    if (!open || !shown || shown.rollFrom === shown.length) return
     const t = window.setTimeout(() => setCount(shown.length), 550)
     return () => window.clearTimeout(t)
-  }, [shown])
+  }, [open, shown])
 
   const close = () => setShown(null)
   const week = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6))
@@ -98,7 +114,7 @@ export function StreakCelebration() {
   return (
     <>
       <Modal
-        open={!!shown}
+        open={open}
         onClose={close}
         title={shown ? `${shown.length}-day streak` : 'Streak'}
         titleHidden
@@ -164,7 +180,7 @@ export function StreakCelebration() {
           </div>
         )}
       </Modal>
-      {confetti && shown && <ConfettiBurst onDone={() => setConfetti(false)} />}
+      {confetti && open && <ConfettiBurst onDone={() => setConfetti(false)} />}
       <StickerBook open={bookOpen} onClose={() => setBookOpen(false)} streak={streak.length} best={best} today={streak.today} earned={earned} />
     </>
   )
