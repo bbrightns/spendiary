@@ -15,6 +15,7 @@ import { ModeSwitcher } from '../modules/spend/ModeSwitcher'
 import { useSpendSide } from '../hooks/side'
 import { SIDE_ACTIVE } from '../components/tones'
 import { QuickAddSheet } from '../modules/spend/QuickAddSheet'
+import { StreakCelebration } from '../modules/spend/StreakCelebration'
 import { AdjustmentSheet } from '../modules/spend/AdjustmentSheet'
 import { QuickAddLink } from '../modules/spend/QuickAddLink'
 import { ImportSheet } from '../modules/spend/ImportSheet'
@@ -116,6 +117,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <PayBillSheet />
           <MatchStatementSheet />
           <PayLoanSheet />
+          <StreakCelebration />
         </>
       ) : (
         <SheetsPaused reason={loadError || syncConflict || needsRefresh ? 'problem' : 'loading'} />

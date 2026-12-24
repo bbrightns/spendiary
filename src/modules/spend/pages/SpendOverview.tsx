@@ -22,6 +22,10 @@ import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
 import { HomeAnalysisCard } from '../HomeAnalysisCard'
 import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
+import { DayStamp, FlameBuddy, Sticker } from '../StreakArt'
+import { StickerBook } from '../StickerBook'
+import { MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
+import { useStreak } from '../useStreak'
 
 const STATUS: Record<DayStatus, { label: string; stroke: string }> = {
   ok: { label: 'On track', stroke: STATUS_TONE.ok.stroke },
@@ -68,6 +72,11 @@ export function SpendOverview() {
   }, [day, today])
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [arrangeOpen, setArrangeOpen] = useState(false)
+  const [bookOpen, setBookOpen] = useState(false)
+  const { logged, streak, best, earned } = useStreak()
+  const noSpend = (settings.noSpendDays ?? []).includes(day)
+  const stickerCount = MILESTONES.filter((m) => earned[m.id]).length
+  const nextSticker = nextMilestone(streak.length)
   const userName = useData().data.userName
   // Time-aware greeting, picked once per visit
   const greeting = useMemo(() => getRandomGreeting(), [])
@@ -176,24 +185,63 @@ export function SpendOverview() {
     <>
       {/* ── Day strip + that day's list ── */}
       <Card>
+        {/* Logging streak: tap for the sticker book */}
+        <button
+          type="button"
+          onClick={() => setBookOpen(true)}
+          className="-mx-1 mb-3 flex w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-2xl bg-flame-soft px-3 py-2 text-left cursor-pointer"
+          aria-label={`${streak.length}-day streak, ${stickerCount} of ${MILESTONES.length} stickers. Open the sticker book`}
+        >
+          <FlameBuddy className={`h-9 w-8 shrink-0 ${streak.today ? 'animate-flame-bob' : ''}`} awake={streak.today} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-sm font-extrabold text-flame-ink tnum">
+              {streak.length > 0 ? `${streak.length}-day streak` : 'Start a streak'}
+            </span>
+            <span className="block truncate text-xs text-ink-muted">
+              {!streak.today
+                ? streak.length > 0
+                  ? 'Log something today to keep it going'
+                  : 'Log anything today for your first stamp'
+                : nextSticker
+                  ? `${nextSticker.days - streak.length} more ${nextSticker.days - streak.length === 1 ? 'day' : 'days'} to ${nextSticker.name}`
+                  : 'Every sticker collected'}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center -space-x-2">
+            {MILESTONES.filter((m) => earned[m.id])
+              .slice(-3)
+              .map((m) => (
+                <Sticker key={m.id} milestone={m} size="xs" />
+              ))}
+            <span className="ml-3 text-xs font-semibold text-ink-soft tnum">
+              {stickerCount}/{MILESTONES.length}
+            </span>
+          </span>
+        </button>
+
         <div className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Pick a day">
           {days.map((d) => {
             const on = d.date === day
             const dt = parse(d.date)
+            const stamped = logged.has(d.date)
+            const sticker = stamped ? milestoneOn(logged, d.date) : undefined
             return (
               <button
                 key={d.date}
                 type="button"
                 role="tab"
                 aria-selected={on}
+                aria-label={`${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${stamped ? ', logged' : ''}${sticker ? `, ${sticker.name} sticker` : ''}`}
                 onClick={() => setDay(d.date)}
-                className={`flex flex-col items-center rounded-xl border py-1.5 transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center rounded-xl border py-1.5 transition-colors cursor-pointer ${
                   on ? 'border-primary bg-primary text-white' : 'border-line text-ink-muted hover:bg-surface-muted/60'
                 }`}
               >
                 <span className="text-2xs font-semibold">{dt.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
                 <span className={`text-base font-bold tnum ${on ? '' : 'text-ink'}`}>{dt.getDate()}</span>
-                <span className={`h-1 w-1 rounded-full ${d.spent > 0 ? (on ? 'bg-white' : 'bg-brand') : 'bg-transparent'}`} />
+                {/* A logged day gets a little flame stamp; the day a streak hit a milestone wears its sticker */}
+                <DayStamp className={`mt-0.5 h-3 w-3 ${stamped ? (on ? 'text-white' : 'text-flame') : 'text-transparent'}`} />
+                {sticker && <Sticker milestone={sticker} size="xs" className="absolute -right-1.5 -top-2" />}
               </button>
             )
           })}
@@ -204,12 +252,36 @@ export function SpendOverview() {
           <span className="text-sm font-bold text-ink tnum">−{thb(days.find((d) => d.date === day)?.spent ?? 0, true)}</span>
         </div>
         {dayTxns.length === 0 ? (
-          <EmptyState
-            icon={<WalletIcon className="h-7 w-7" />}
-            title={day === today ? 'Nothing logged today' : 'Nothing logged this day'}
-            description="Tap + to record what you spend or earn."
-            action={<AddButton onClick={() => openQuickAdd()} label="Add transaction" />}
-          />
+          noSpend ? (
+            <EmptyState
+              icon={<DayStamp className="h-7 w-7" />}
+              accent="var(--color-flame)"
+              title="No-spend day"
+              description="Stamped. It counts toward your streak."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => updateSettings({ noSpendDays: toggleNoSpend(settings.noSpendDays, day) })}>
+                    Undo
+                  </Button>
+                  <AddButton onClick={() => openQuickAdd()} label="Add transaction" />
+                </div>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={<WalletIcon className="h-7 w-7" />}
+              title={day === today ? 'Nothing logged today' : 'Nothing logged this day'}
+              description="Tap + to record what you spend or earn, or stamp the day if you spent nothing."
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => updateSettings({ noSpendDays: toggleNoSpend(settings.noSpendDays, day) })}>
+                    No spending
+                  </Button>
+                  <AddButton onClick={() => openQuickAdd()} label="Add transaction" />
+                </div>
+              }
+            />
+          )
         ) : (
           <>
             <div className="mt-1 divide-y divide-line">
@@ -279,6 +351,8 @@ export function SpendOverview() {
         onReset={() => updateSettings({ homeOrder: undefined, homeHidden: undefined })}
         onClose={() => setArrangeOpen(false)}
       />
+
+      <StickerBook open={bookOpen} onClose={() => setBookOpen(false)} streak={streak.length} best={best} today={streak.today} earned={earned} />
 
       <BudgetModal
         open={budgetOpen}

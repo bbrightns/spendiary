@@ -26,7 +26,10 @@ References: Apple (restraint, typographic precision), Linear (density without cl
 - Avoid anything that feels like it's celebrating volatility or nudging behavior.
 - Exception, both Invest and Spend: friendly touches are welcome in small doses, such as pastel
   colors and a short one-line insight with one emoji ("฿1,240 less than last month 👏"). Keep it
-  rare and factual; never celebrate market swings, and never confetti spam or streaks.
+  rare and factual; never celebrate market swings, and never confetti spam.
+- Exception (Dec 2026, Bright's request): Spend Home has a daily logging streak with a flame buddy,
+  stamps on the date strip and stickers at 3, 5, 10, 15, 20 days, 1 and 2 months (`spend/streak.ts`).
+  It rewards logging only, never spending less, keeps stickers after a streak ends, and never scolds.
 
 ## Design Principles
 

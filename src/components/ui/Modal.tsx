@@ -14,6 +14,8 @@ interface ModalProps {
    * (the button marked `data-modal-submit`, else the last enabled footer button).
    */
   enterToSubmit?: boolean
+  /** Keep the title for screen readers only, when the body draws its own big heading (the streak popup) */
+  titleHidden?: boolean
 }
 
 /** Open modals, innermost last: only the top one answers keys, and the page scrolls again once all close. */
@@ -25,7 +27,7 @@ const SIZE_CLASSES = {
   lg: 'sm:max-w-[620px]',
 }
 
-export function Modal({ open, onClose, title, description, children, footer, size = 'md', enterToSubmit = true }: ModalProps) {
+export function Modal({ open, onClose, title, description, children, footer, size = 'md', enterToSubmit = true, titleHidden = false }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
   const enterToSubmitRef = useRef(enterToSubmit)
@@ -146,8 +148,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         tabIndex={-1}
         className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-[var(--shadow-lift)] sm:rounded-[28px] sm:max-h-[85dvh] animate-sheet-up ${SIZE_CLASSES[size]}`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 px-6 pb-2.5 pt-6">
-          <div>
+        <div className={`flex shrink-0 items-start justify-between gap-4 px-6 pb-2.5 pt-6 ${titleHidden ? 'absolute right-0 top-0 z-10' : ''}`}>
+          <div className={titleHidden ? 'sr-only' : undefined}>
             <h2 id={titleId} className="font-display text-xl font-extrabold tracking-tight text-ink">{title}</h2>
             {description && <p id={descId} className="mt-0.5 text-sm text-ink-muted">{description}</p>}
           </div>
