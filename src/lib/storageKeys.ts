@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   rebalanceExcludeSafeHaven: 'spendiary_rebalance_exclude_safe_haven',
 
   // Navigation and search history
+  navStyle: 'spendiary.nav_style',
   lastSide: 'spendiary.last_side',
   lastSpendPath: 'spendiary.last_spend_path',
   lastInvestPath: 'spendiary.last_invest_path',

@@ -2,6 +2,7 @@ import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useData } from '../store/DataContext'
 import { useTheme, type Theme } from '../hooks/useTheme'
+import { useNavStyle, type NavStyle } from '../hooks/useNavStyle'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Card } from '../components/ui/Card'
 import { ConfirmModal } from '../components/ui/ConfirmModal'
@@ -152,6 +153,7 @@ export function Settings() {
     logout,
   } = useData()
   const { theme, setTheme } = useTheme()
+  const { navStyle, setNavStyle } = useNavStyle()
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [nameDraft, setNameDraft] = useState(data.userName ?? '')
@@ -375,6 +377,19 @@ export function Settings() {
               },
             ]}
           />
+          {/* Spend's phone tab bar; hidden on desktop, where the sidebar replaces it */}
+          <div className="mt-5 lg:hidden">
+            <p className="mb-1.5 text-sm font-semibold text-ink-soft">Tab bar</p>
+            <SegmentedControl
+              value={navStyle}
+              onChange={setNavStyle}
+              options={[
+                { value: 'split' as NavStyle, label: 'Floating' },
+                { value: 'pill' as NavStyle, label: 'Glass pill' },
+                { value: 'classic' as NavStyle, label: 'Classic' },
+              ]}
+            />
+          </div>
         </Card>
         {/* ── Profile ─────────────────────────────────────────── */}
         <Card className="animate-rise">
