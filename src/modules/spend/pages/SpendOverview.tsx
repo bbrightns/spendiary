@@ -168,7 +168,7 @@ export function SpendOverview() {
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted">
               <div
-                className={`h-full rounded-full ${spentPeriod > budget ? 'bg-loss' : spentPeriod > budget * 0.85 ? 'bg-warn' : 'bg-brand'}`}
+                className={`progress-candy h-full rounded-full ${spentPeriod > budget ? 'bg-loss' : spentPeriod > budget * 0.85 ? 'bg-warn' : 'bg-brand'}`}
                 style={{ width: `${Math.min(100, (spentPeriod / budget) * 100)}%` }}
               />
             </div>
@@ -330,6 +330,8 @@ export function SpendOverview() {
         subtitle="Here's where your money stands today."
         action={
           <div className="flex items-center gap-2">
+            {/* Mochi theme: the streak's flame buddy says hi next to the greeting */}
+            <FlameBuddy className="mochi-only h-11 w-10 animate-flame-bob" />
             <div className="hidden lg:block">
               <AddButton onClick={() => openQuickAdd()} label="Add" />
             </div>

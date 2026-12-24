@@ -94,7 +94,7 @@ export function TxnRow({ txn, methods, onTagClick, account }: Props) {
       icon={
         <>
           <span
-            className={`grid h-10 w-10 place-items-center rounded-xl ${
+            className={`cat-sticker grid h-10 w-10 place-items-center rounded-xl ${
               invested ? TONES.indigo.chip : txn.type === 'transfer' ? TONES.sky.chip : TONES[cat?.tone ?? 'slate'].chip
             }`}
           >

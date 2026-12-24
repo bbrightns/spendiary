@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useData } from '../store/DataContext'
 import { useTheme, type Theme } from '../hooks/useTheme'
 import { useNavStyle, type NavStyle } from '../hooks/useNavStyle'
+import { useLook, type Look } from '../hooks/useLook'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Card } from '../components/ui/Card'
 import { ConfirmModal } from '../components/ui/ConfirmModal'
@@ -154,6 +155,7 @@ export function Settings() {
   } = useData()
   const { theme, setTheme } = useTheme()
   const { navStyle, setNavStyle } = useNavStyle()
+  const { look, setLook } = useLook()
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [nameDraft, setNameDraft] = useState(data.userName ?? '')
@@ -342,6 +344,19 @@ export function Settings() {
           <p className="text-sm text-ink-muted mb-4">
             Choose how Spendiary looks on this device.
           </p>
+          <p className="mb-1.5 text-sm font-semibold text-ink-soft">Theme</p>
+          <SegmentedControl
+            value={look}
+            onChange={setLook}
+            options={[
+              { value: 'classic' as Look, label: 'Classic' },
+              { value: 'mochi' as Look, label: 'Mochi' },
+            ]}
+          />
+          <p className="mt-1.5 text-xs text-ink-muted">
+            {look === 'mochi' ? 'Pastel and round, with hearts and coins when you save.' : 'The original calm, exact look.'}
+          </p>
+          <p className="mb-1.5 mt-5 text-sm font-semibold text-ink-soft">Mode</p>
           <SegmentedControl
             value={theme}
             onChange={setTheme}

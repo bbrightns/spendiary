@@ -72,7 +72,7 @@ export function HomeAnalysisCard() {
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2 font-semibold text-ink">
                       {Icon && (
-                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone.chip}`}>
+                        <span className={`cat-sticker grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone.chip}`}>
                           <Icon className="h-4 w-4" />
                         </span>
                       )}
@@ -84,7 +84,7 @@ export function HomeAnalysisCard() {
                     </span>
                   </div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
-                    <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${share}%` }} />
+                    <div className={`progress-candy h-full rounded-full ${tone.bar}`} style={{ width: `${share}%` }} />
                   </div>
                 </li>
               )

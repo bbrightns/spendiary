@@ -15,6 +15,7 @@ import { ModeSwitcher } from '../modules/spend/ModeSwitcher'
 import { useSpendSide } from '../hooks/side'
 import { SIDE_ACTIVE } from '../components/tones'
 import { QuickAddSheet } from '../modules/spend/QuickAddSheet'
+import { SaveBurst } from '../components/ui/SaveBurst'
 import { StreakCelebration } from '../modules/spend/StreakCelebration'
 import { AdjustmentSheet } from '../modules/spend/AdjustmentSheet'
 import { QuickAddLink } from '../modules/spend/QuickAddLink'
@@ -111,6 +112,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {canEdit ? (
         <>
           <QuickAddSheet />
+          <SaveBurst />
           <AdjustmentSheet />
           <QuickAddLink />
           <ImportSheet />

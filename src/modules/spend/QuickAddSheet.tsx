@@ -5,6 +5,7 @@ import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { FormActions } from '../../components/forms/FormActions'
 import { TransactionDateField } from '../../components/forms/TransactionDateField'
 import { useToast } from '../../store/ToastContext'
+import { celebrateSave } from '../../components/ui/saveBurstEvent'
 import { useData } from '../../store/DataContext'
 import { localDateStr, localTimeStr, money, thb, thbExact, thbSigned } from '../../lib/format'
 import type { Liability, SpendSettings, SpendTransaction, SpendTxnType } from '../../lib/types'
@@ -383,6 +384,7 @@ export function QuickAddSheet() {
       showToast('Transaction updated')
     } else {
       const txn = addTransaction(input, fromRecurring ? { id: fromRecurring.id, date: fromRecurring.date } : undefined)
+      celebrateSave()
       const label = type === 'transfer' ? 'Transfer' : `${getCategory(categoryId)?.label ?? ''}${isPaidBack ? ' paid back' : ''}`
       const sign = type === 'income' ? '+' : type === 'expense' ? '−' : ''
       if (fromRecurring) {

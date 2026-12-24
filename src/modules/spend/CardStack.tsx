@@ -182,7 +182,7 @@ export function CardStack({ cards, bills, transactions, defaultId, favoriteIds, 
             </p>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted">
-            <div className={`h-full rounded-full ${used > 80 ? 'bg-loss' : used > 50 ? 'bg-warn' : 'bg-brand'}`} style={{ width: `${used}%` }} />
+            <div className={`progress-candy h-full rounded-full ${used > 80 ? 'bg-loss' : used > 50 ? 'bg-warn' : 'bg-brand'}`} style={{ width: `${used}%` }} />
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
