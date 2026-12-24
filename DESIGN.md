@@ -344,7 +344,7 @@ Settings → Appearance → Theme picks **Classic** (everything above) or **Moch
 
 - **Light, "Strawberry milk":** canvas `#fff5f2` with faint pink polka dots, plum ink `#3b2433`, berry brand and primary `#d6336c` (white text 4.6:1), link `#c2255c`, pink lines. **Dark, "Midnight mochi":** canvas `#1c1526` with small stars, cards `#271e33`, ink `#fbeff5`, link `#ff9ebf`, same berry primary.
 - **Type:** Nunito for Latin, IBM Plex Sans Thai Looped for Thai. **Shape:** cards 30px round; `--shadow-soft` / `--shadow-lift` gain a solid edge under the card ("toy" look).
-- **Hook classes** (no effect in Classic): `progress-candy` on a progress fill (drifting stripes), `cat-sticker` on a category icon tile (white die-cut edge, slight tilt), `mochi-only` to show something only in Mochi (the flame buddy by Home's greeting). Buttons squish on press and the active nav icon wiggles, from CSS alone.
+- **Hook classes** (no effect in Classic): `progress-candy` on a progress fill (drifting stripes) and `cat-sticker` on a category icon tile (white die-cut edge, slight tilt). Bank cards and wallet tiles take bolder colour through `--card-face-*` and `--wallet-wash`. Buttons squish on press and the active nav icon wiggles, from CSS alone.
 - **Save burst:** `celebrateSave()` (`src/components/ui/saveBurstEvent.ts`) after a new entry; `SaveBurst` in Layout plays hearts and baht coins in Mochi only, never with reduced motion.
 
 ## 9. Do and don't

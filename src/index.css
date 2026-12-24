@@ -361,6 +361,9 @@
   --card-back-l: 0.92;
   --card-back-c: 0.45;
   --card-sheen: rgba(255, 255, 255, 0.18);
+  /* Wallet tiles: how much of the wallet's colour washes in from the top, and where it fades out */
+  --wallet-wash: 18%;
+  --wallet-wash-end: 60%;
 }
 .dark {
   --card-face-l: 0.31;
@@ -933,6 +936,26 @@ input[type="number"]::-webkit-outer-spin-button {
   --shadow-lift: 0 4px 0 rgb(0 0 0 / 0.35), 0 20px 44px -16px rgb(0 0 0 / 0.7);
 }
 
+/* Bank cards and wallet tiles: bolder colour, so each bank stands out on the pastel canvas */
+.look-mochi {
+  --card-face-l: 0.82;
+  --card-face-c: 0.95;
+  --card-back-l: 0.86;
+  --card-back-c: 0.85;
+  --card-sheen: rgba(255, 255, 255, 0.3);
+  --wallet-wash: 42%;
+  --wallet-wash-end: 95%;
+}
+.look-mochi.dark {
+  --card-face-l: 0.42;
+  --card-face-c: 0.85;
+  --card-back-l: 0.37;
+  --card-back-c: 0.75;
+  --card-sheen: rgba(255, 255, 255, 0.12);
+  --wallet-wash: 38%;
+  --wallet-wash-end: 95%;
+}
+
 html.look-mochi {
   background-color: var(--color-canvas);
 }
@@ -1006,14 +1029,6 @@ html.look-mochi {
 @keyframes mochi-candy {
   from { background-position: 0 0; }
   to { background-position: 28px 0; }
-}
-
-/* Shown only in Mochi (e.g. the flame buddy next to Home's greeting) */
-.mochi-only {
-  display: none;
-}
-.look-mochi .mochi-only {
-  display: block;
 }
 
 /* Save burst: hearts and coins float up from the + */

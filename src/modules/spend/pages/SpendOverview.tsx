@@ -330,8 +330,6 @@ export function SpendOverview() {
         subtitle="Here's where your money stands today."
         action={
           <div className="flex items-center gap-2">
-            {/* Mochi theme: the streak's flame buddy says hi next to the greeting */}
-            <FlameBuddy className="mochi-only h-11 w-10 animate-flame-bob" />
             <div className="hidden lg:block">
               <AddButton onClick={() => openQuickAdd()} label="Add" />
             </div>
