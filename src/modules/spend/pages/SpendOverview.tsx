@@ -7,7 +7,8 @@ import { Button } from '../../../components/ui/Button'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { TextLink } from '../../../components/ui/TextLink'
 import { Modal } from '../../../components/ui/Modal'
-import { PencilIcon, WalletIcon } from '../../../components/icons'
+import { HeartIcon, PencilIcon, WalletIcon } from '../../../components/icons'
+import { useLook } from '../../../hooks/useLook'
 import { getRandomGreeting, localDateStr, thb } from '../../../lib/format'
 import { useData } from '../../../store/DataContext'
 import { countsInBudget, dayAllowance, inPeriod, periodFor, shiftDate, spendOf, type DayStatus } from '../logic'
@@ -27,10 +28,10 @@ import { StickerBook } from '../StickerBook'
 import { countsAsLogged, MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
 import { useStreak } from '../useStreak'
 
-const STATUS: Record<DayStatus, { label: string; stroke: string }> = {
-  ok: { label: 'On track', stroke: STATUS_TONE.ok.stroke },
-  careful: { label: 'Careful', stroke: STATUS_TONE.careful.stroke },
-  over: { label: 'Over today', stroke: STATUS_TONE.over.stroke },
+const STATUS: Record<DayStatus, { label: string; stroke: string; chip: string }> = {
+  ok: { label: 'On track', stroke: STATUS_TONE.ok.stroke, chip: STATUS_TONE.ok.chip },
+  careful: { label: 'Careful', stroke: STATUS_TONE.careful.stroke, chip: STATUS_TONE.careful.chip },
+  over: { label: 'Over today', stroke: STATUS_TONE.over.stroke, chip: STATUS_TONE.over.chip },
 }
 
 /** Home shows the newest few of a day; the rest are one tap away in Transactions */
@@ -60,6 +61,28 @@ function Gauge({ pct, strokeClass }: { pct: number; strokeClass: string }) {
   )
 }
 
+/** Mochi's Today ring: a full donut that empties as the day's allowance is spent; `left` 0–1 */
+function Donut({ left, strokeClass }: { left: number; strokeClass: string }) {
+  const len = 2 * Math.PI * 54
+  return (
+    <svg viewBox="0 0 132 132" className="h-32 w-32 shrink-0" aria-hidden="true">
+      <circle cx="66" cy="66" r="54" fill="none" className="stroke-surface-muted" strokeWidth="16" />
+      <circle
+        cx="66"
+        cy="66"
+        r="54"
+        fill="none"
+        className={`${strokeClass} transition-[stroke-dashoffset] duration-700`}
+        strokeWidth="16"
+        strokeLinecap="round"
+        strokeDasharray={len}
+        strokeDashoffset={len * (1 - Math.min(1, Math.max(0, left)))}
+        transform="rotate(-90 66 66)"
+      />
+    </svg>
+  )
+}
+
 export function SpendOverview() {
   const { transactions, methods, settings, setMonthlyBudget, updateSettings } = useSpend()
   const today = localDateStr()
@@ -78,6 +101,7 @@ export function SpendOverview() {
   const stickerCount = MILESTONES.filter((m) => earned[m.id]).length
   const nextSticker = nextMilestone(streak.length)
   const userName = useData().data.userName
+  const { look } = useLook()
   // Time-aware greeting, picked once per visit
   const greeting = useMemo(() => getRandomGreeting(), [])
 
@@ -113,7 +137,52 @@ export function SpendOverview() {
   const leftSize = leftText.length <= 6 ? 'text-4xl' : leftText.length <= 8 ? 'text-3xl' : 'text-2xl'
 
   // The reorderable cards; Home shows them in the order saved in Spend settings
-  const allowanceCard = (
+  const leftShare = allowance.allowance > 0 ? Math.max(0, allowance.leftToday) / allowance.allowance : 0
+  const allowanceCard =
+    look === 'mochi' && budget > 0 ? (
+      <>
+        {/* ── Today's allowance, Mochi: a donut that empties as you spend, the amount and a status chip beside it ── */}
+        <Card className="animate-rise relative">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-extrabold text-ink">Today</h2>
+              <p className="text-sm text-ink-muted">Your little budget for today</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBudgetOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-soft hover:text-ink cursor-pointer"
+              aria-label="Edit monthly budget"
+            >
+              <PencilIcon className="h-3 w-3" />
+              {thb(budget)}
+            </button>
+          </div>
+          <div className="mt-3 flex items-center gap-4">
+            <div className="relative">
+              <Donut left={leftShare} strokeClass={allowance.status === 'ok' ? 'stroke-brand' : st.stroke} />
+              <span className="absolute inset-0 grid place-items-center">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-soft text-link">
+                  <HeartIcon className="h-6 w-6" fill="currentColor" strokeWidth={0} />
+                </span>
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-ink-muted">{allowance.leftToday < 0 ? 'Over today' : 'Left today'}</p>
+              <p className={`font-display font-black leading-none tracking-tight tnum ${leftSize} ${allowance.leftToday < 0 ? 'text-loss-ink' : 'text-ink'}`}>{leftText}</p>
+              <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-bold ${st.chip}`}>
+                {st.label}
+                {allowance.leftToday >= 0 && ` · ${Math.round(leftShare * 100)}% left`}
+              </span>
+              <span className="sr-only">
+                of {thb(allowance.allowance)}
+                {allowance.soft && `, month ${thb(allowance.overBy)} over`}
+              </span>
+            </div>
+          </div>
+        </Card>
+      </>
+    ) : (
     <>
       {/* ── Today's allowance ── */}
       <Card className="animate-rise relative text-center">
@@ -153,7 +222,7 @@ export function SpendOverview() {
         )}
       </Card>
     </>
-  )
+    )
   const monthCard = (
     <>
       {/* ── Month at a glance ── */}
