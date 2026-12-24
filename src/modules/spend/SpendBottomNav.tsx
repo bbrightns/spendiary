@@ -127,26 +127,27 @@ function PillBar({ tabs }: { tabs: TabSpec[] }) {
   )
 }
 
-/* ── Split: glass pill on the left (only the active tab shows its name, in a white capsule), round + on the right ── */
+/* ── Split: glass pill on the left (only the active tab shows its name, in a green capsule), round + on the right ── */
 function SplitBar({ tabs }: { tabs: TabSpec[] }) {
   const tab = (t: TabSpec) => (
     <TabShell
       key={t.key}
       tab={t}
       className={`nav-split-tab relative flex h-12 items-center justify-center rounded-full text-sm font-bold ${FOCUS} ${
-        t.active ? `bg-surface px-4 text-ink shadow-[var(--shadow-soft)] ring-1 ring-line/70` : 'px-3 text-ink-faint'
+        t.active ? `min-w-0 px-3.5 max-[350px]:px-2.5 ${ON.bg} ${ON.text}` : 'min-w-9 max-[350px]:min-w-8 flex-1 text-ink-faint'
       }`}
     >
       <span className="relative flex shrink-0">
         <t.icon className="h-[22px] w-[22px]" strokeWidth={t.active ? 2.2 : 1.8} />
         {(t.badge ?? 0) > 0 && <Badge count={t.badge!} className="-top-2 -right-2.5" />}
       </span>
-      <span className={`nav-split-label overflow-hidden whitespace-nowrap ${t.active ? 'ml-2 max-w-24 opacity-100' : 'max-w-0 opacity-0'}`}>{t.short}</span>
+      <span className={`nav-split-label overflow-hidden whitespace-nowrap ${t.active ? 'ml-2 max-w-24 opacity-100 max-[350px]:ml-1' : 'max-w-0 opacity-0'}`}>{t.short}</span>
     </TabShell>
   )
   return (
-    <nav className="nav-float fixed inset-x-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3">
-      <div className="nav-glass flex items-center gap-0.5 rounded-full p-1.5">{tabs.map(tab)}</div>
+    <nav className="nav-float fixed inset-x-3 z-40 mx-auto flex max-w-md items-center gap-2">
+      {/* The pill always fills the space left of the +, whatever the active tab's name, so the + never moves */}
+      <div className="nav-glass flex min-w-0 flex-1 items-center gap-0.5 rounded-full p-1.5">{tabs.map(tab)}</div>
       <QuickAddButton className={`h-[60px] w-[60px] shrink-0 active:scale-90 ${FOCUS} focus-visible:ring-offset-2`} />
     </nav>
   )

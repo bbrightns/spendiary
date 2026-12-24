@@ -422,7 +422,7 @@
 .nav-tab-icon {
   transition: transform 300ms cubic-bezier(0.34, 1.6, 0.64, 1);
 }
-/* Split bar: the active tab grows into a white capsule and its name slides out */
+/* Split bar: the active tab grows into a green capsule and its name slides out */
 .nav-split-tab {
   transition:
     padding 380ms cubic-bezier(0.34, 1.45, 0.64, 1),
