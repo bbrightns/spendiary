@@ -8,7 +8,7 @@ import {
   CreditCard, Database, Download, Ellipsis, FlaskConical, HandCoins, House, Info, Keyboard, Layers, LayoutGrid, List,
   Lock, LockOpen, LogOut, Minus, RotateCw, Pencil, Plus, Receipt, ReceiptText, Scale, Search, Settings, ShoppingBag, Sparkle,
   Sparkles, Tag, Target, Trash2, TreePalm, TrendingUp, TriangleAlert, Undo, Upload, Wallet, X,
-  ArrowDown, ArrowDownToLine, ArrowUp, Banknote, Gift, Hourglass, Landmark, Lightbulb, Package, Star, TrendingDown,
+  ArrowDown, ArrowDownToLine, ArrowUp, Banknote, Gift, Heart, Hourglass, Landmark, Lightbulb, Package, Star, TrendingDown,
 } from 'lucide-react'
 import { appIcon } from './appIcon'
 
@@ -37,6 +37,7 @@ export const PlusIcon = appIcon(Plus, 'PlusIcon')
 export const MinusIcon = appIcon(Minus, 'MinusIcon')
 export const CalculatorIcon = appIcon(Calculator, 'CalculatorIcon')
 export const CheckIcon = appIcon(Check, 'CheckIcon')
+export const HeartIcon = appIcon(Heart, 'HeartIcon')
 export const CheckCircleIcon = appIcon(CircleCheck, 'CheckCircleIcon')
 export const PencilIcon = appIcon(Pencil, 'PencilIcon')
 export const TrashIcon = appIcon(Trash2, 'TrashIcon')

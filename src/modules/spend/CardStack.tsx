@@ -109,8 +109,9 @@ export function CardStack({ cards, bills, transactions, defaultId, favoriteIds, 
             }}
             aria-label={`Show ${c.name}, owed ${thbSigned(c.balance, true)}${t.open ? `, ${dueText(t.open.daysToDue)}` : ''}`}
             style={{ ...face.style, zIndex: i }}
-            // Taller than it shows: the next layer covers the bottom, so only ~44px peeks out
-            className={`relative -mb-4 flex h-[60px] w-full items-start gap-3 rounded-t-[var(--radius-card)] px-4 pt-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_-8px_20px_-12px_rgba(0,0,0,0.25)] transition-transform duration-200 cursor-pointer hover:-translate-y-1 focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-5 ${face.className} ${CARD_INK.text}`}
+            // Taller than it shows: the next layer covers the bottom (more than its rounded corners, so the square
+            // bottom never shows beside them), and ~44px peeks out
+            className={`relative -mb-[calc(var(--radius-card)+4px)] flex h-[calc(48px+var(--radius-card))] w-full items-start gap-3 rounded-t-[var(--radius-card)] px-4 pt-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_-8px_20px_-12px_rgba(0,0,0,0.25)] transition-transform duration-200 cursor-pointer hover:-translate-y-1 focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-5 ${face.className} ${CARD_INK.text}`}
           >
             <FavoriteToggle on={favoriteIds.includes(c.id)} name={c.name} onToggle={() => onToggleFavorite(c.id)} className="-my-1.5" />
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
