@@ -320,7 +320,7 @@ Footer rules:
 - **Sidebar (lg and up):** a white rail with `border-r border-line`. At the top is the Spend/Invest switch (each half in its own side accent), then grouped links with an uppercase group label. The active item gets a soft tint of its side colour.
 - **Bottom bar (below lg):** `bg-surface/85 backdrop-blur-xl border-t border-line`. The active tab's icon sits in a `brand-soft` pill. Spend's bar has a centre "+" for Quick add; Invest's does not.
 - **Spend's tab bar has three looks**, picked per device in Settings → Appearance → Tab bar (`useNavStyle`, default Floating):
-  - **Floating:** a frosted pill (`.nav-glass`) above the home indicator (`.nav-float`) with icon-only tabs; the active tab grows into a white capsule with its name. The "+" is a separate round button on the right.
+  - **Floating:** a frosted pill (`.nav-glass`) above the home indicator (`.nav-float`) with icon-only tabs; the active tab grows into a capsule in Spend's green (`SIDE_ACTIVE.spend`) with its name. The "+" is a separate round button on the right; the pill fills the space beside it, so the "+" stays put on every tab.
   - **Glass pill:** the same frosted pill with five equal slots and the "+" in the middle; a side-tinted capsule springs between tabs (`.nav-capsule`).
   - **Classic:** the full-width bar above.
   The spring timings live in `src/index.css` and turn off under `prefers-reduced-motion`.

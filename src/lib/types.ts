@@ -511,6 +511,10 @@ export interface SpendSettings {
    * balance if the account comes back through an undo
    */
   removedAccounts?: Record<string, RemovedAccount>
+  /** Streak stickers earned, by milestone id (see spend/streak.ts) → the day it was earned; kept after a streak breaks */
+  streakStickers?: Record<string, string>
+  /** Days marked "no spending" on Home (YYYY-MM-DD, newest first): they count as logged for the streak */
+  noSpendDays?: string[]
 }
 
 /** A user-made Spend category. `tone` and `icon` are keys from the Spend module's palettes. */

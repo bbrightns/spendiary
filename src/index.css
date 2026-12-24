@@ -83,6 +83,16 @@
   --color-cash: #10b981;
   --color-debt: #f43f5e;
 
+  /* Logging streak (Spend Home): the little flame buddy, its stamps and the streak popup.
+     flame-ink is the readable text shade; the rest are fills for the drawing only. */
+  --color-flame: #ff8a3d;
+  --color-flame-deep: #f25c2a;
+  --color-flame-core: #ffd25e;
+  --color-flame-cheek: #ff9fb0;
+  --color-flame-soft: #fff1e6;
+  --color-flame-ink: #c2410c;
+  --color-flame-face: #3b1d0e;
+
   /* Landing page: light only, so these copy the light tokens and are never overridden by .dark */
   --color-landing-surface: #ffffff;
   --color-landing-ink: #090d16;
@@ -184,6 +194,10 @@
   --color-real-estate: #c084fc;
   --color-cash: #34d399;
   --color-debt: #fb7185;
+
+  /* Logging streak: same flame, soft tint and text lighter for the dark surface */
+  --color-flame-soft: #2e1c14;
+  --color-flame-ink: #fb923c;
 }
 
 @layer base {
@@ -408,7 +422,7 @@
 .nav-tab-icon {
   transition: transform 300ms cubic-bezier(0.34, 1.6, 0.64, 1);
 }
-/* Split bar: the active tab grows into a white capsule and its name slides out */
+/* Split bar: the active tab grows into a green capsule and its name slides out */
 .nav-split-tab {
   transition:
     padding 380ms cubic-bezier(0.34, 1.45, 0.64, 1),
@@ -535,6 +549,56 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+/* Logging streak: the flame buddy bobs, a day's stamp thumps down, the count rolls up */
+.animate-flame-bob {
+  animation: flame-bob 2.4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.animate-stamp {
+  animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-count-up {
+  animation: count-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes flame-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) rotate(2deg) scaleY(1.03);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.9) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes count-up {
+  0% {
+    opacity: 0;
+    transform: translateY(45%) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
