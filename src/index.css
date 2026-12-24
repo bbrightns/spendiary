@@ -390,6 +390,62 @@
 }
 
 /*
+ * Floating glass tab bar (Spend, phones). A pill that sits above the home indicator,
+ * frosted so the page shows through, with a bright top edge like a glass rim.
+ * The active-tab capsule slides between tabs on a small spring (nav-capsule).
+ */
+.nav-float {
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+.nav-glass {
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 18px 40px -14px rgba(15, 23, 42, 0.22);
+}
+.dark .nav-glass {
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.4),
+    0 20px 44px -14px rgba(0, 0, 0, 0.7);
+}
+.nav-capsule {
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    opacity 200ms ease;
+}
+.nav-tab-icon {
+  transition: transform 300ms cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+/* Split bar: the active tab grows into a white capsule and its name slides out */
+.nav-split-tab {
+  transition:
+    padding 380ms cubic-bezier(0.34, 1.45, 0.64, 1),
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
+}
+.nav-split-label {
+  transition:
+    max-width 380ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    margin 380ms cubic-bezier(0.34, 1.3, 0.64, 1),
+    opacity 220ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-capsule,
+  .nav-tab-icon,
+  .nav-split-tab,
+  .nav-split-label {
+    transition: none;
+  }
+}
+
+/*
  * Mobile-only edge-to-edge list card.
  * Cancels the page's px-5 gutter and drops the side border/radius so the
  * surface reaches the screen edges, giving rows more room for names and money.
