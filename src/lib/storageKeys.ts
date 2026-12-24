@@ -33,7 +33,7 @@ export const STORAGE_KEYS = {
   lastSyncedTime: 'spendiary.last_synced_time',
   testData: 'spendiary.test_data',
 
-  // The day the logging-streak popup last showed (once a day per device)
+  // The day the logging-streak popup last showed. No longer written (the popup now shows only on sticker days); kept so sign-out still clears it
   streakShownOn: 'spendiary.streak_shown_on',
 
   // One-time hints

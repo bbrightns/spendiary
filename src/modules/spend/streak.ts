@@ -50,6 +50,13 @@ export function loggedDays(txns: Pick<SpendTransaction, 'date' | 'source' | 'adj
   return days
 }
 
+/** Days stamped only as "No spending" (no entry of your own), which wear the piggy bank instead of the flame */
+export function noSpendOnlyDays(txns: Pick<SpendTransaction, 'date' | 'source' | 'adjustment'>[], noSpendDays: string[] = []): Set<string> {
+  const days = new Set(noSpendDays)
+  for (const t of txns) if (countsAsLogged(t)) days.delete(t.date)
+  return days
+}
+
 /** Logged days in a row ending on `date` (0 when `date` itself isn't logged) */
 export function runEndingOn(logged: Set<string>, date: string): number {
   let n = 0

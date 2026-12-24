@@ -130,7 +130,7 @@ components:
 ### Brand and sides
 - **Brand** (`--color-brand`): electric blue `#0066ff` in light, indigo `#4f46e5` in dark. Use it for focus rings, selected states, progress bars and solid fills with white text. Never as a card or section fill.
 - **Brand-coloured text is `text-link`** (`--color-link`: `#005ce8` light, `#818cf8` dark), never `text-brand`: indigo text on the dark surface reads at 2.7:1. `link` keeps 5:1 or better on every surface in both themes. `lint:design` rejects `text-brand`.
-- **Two sides, two accents.** Spend is emerald (`SPEND_ACCENT_TEXT` in `src/components/tones.ts`); Invest is blue (`--color-invest`, the same in both themes). Side colour appears only in the Spend/Invest switch, the page eyebrow and the active nav item. It is not used to style cards or buttons.
+- **Two sides, two accents.** Spend is emerald in Classic and berry in Mochi (`SPEND_ACCENT_TEXT` in `src/components/tones.ts`); Invest is blue (`--color-invest`, the same in both themes). Side colour appears only in the Spend/Invest switch, the page eyebrow and the active nav item. It is not used to style cards or buttons.
 
 ### Neutrals
 `ink` carries most text. Use `ink-soft` for field labels and row values, `ink-muted` for captions and metadata, and `ink-faint` for placeholders and disabled text. Use `line` for card borders and dividers, and `line-strong` for input borders.
@@ -318,11 +318,11 @@ Footer rules:
 
 ### 6.9 Navigation
 - **Sidebar (lg and up):** a white rail with `border-r border-line`. At the top is the Spend/Invest switch (each half in its own side accent), then grouped links with an uppercase group label. The active item gets a soft tint of its side colour.
-- **Bottom bar (below lg):** `bg-surface/85 backdrop-blur-xl border-t border-line`. The active tab's icon sits in a `brand-soft` pill. Spend's bar has a centre "+" for Quick add; Invest's does not.
-- **Spend's tab bar has three looks**, picked per device in Settings → Appearance → Tab bar (`useNavStyle`, default Floating):
-  - **Floating:** a frosted pill (`.nav-glass`) above the home indicator (`.nav-float`) with icon-only tabs; the active tab grows into a capsule in Spend's green (`SIDE_ACTIVE.spend`) with its name. The "+" is a separate round button on the right; the pill fills the space beside it, so the "+" stays put on every tab.
-  - **Glass pill:** the same frosted pill with five equal slots and the "+" in the middle; a side-tinted capsule springs between tabs (`.nav-capsule`).
-  - **Classic:** the full-width bar above.
+- **Bottom bar (below lg):** both sides draw it with `TabBar` (`src/components/layout/TabBar.tsx`), tinted with their side's `SIDE_ACTIVE` colours. Spend's bar has a "+" for Quick add; Invest's does not.
+- **The tab bar has three looks**, picked per device in Settings → Appearance → Tab bar (`useNavStyle`, default Floating), the same on both sides:
+  - **Floating:** a frosted pill (`.nav-glass`) above the home indicator (`.nav-float`) with icon-only tabs; the active tab grows into a capsule in its side's colour (`SIDE_ACTIVE`) with its name. On Spend the "+" is a separate round button on the right; the pill fills the space beside it, so the "+" stays put on every tab. Invest's pill takes the full width.
+  - **Glass pill:** the same frosted pill with equal slots (Spend's "+" in the middle); a side-tinted capsule springs between tabs (`.nav-capsule`).
+  - **Classic:** a full-width `bg-surface/85 backdrop-blur-xl border-t border-line` bar; the active icon sits in a soft side-tinted pill.
   The spring timings live in `src/index.css` and turn off under `prefers-reduced-motion`.
 - **"More" opens a `Modal`** with one row per destination: icon tile, title, one-line description, chevron.
 
@@ -342,6 +342,7 @@ Dark mode is supported, but it comes second. It must work without component-leve
 
 Settings → Appearance → Theme picks **Classic** (everything above) or **Mochi**; Light / System / Dark works inside both. `useLook` (`src/hooks/useLook.ts`) and `public/theme-init.js` put `look-mochi` on `<html>`, and the `.look-mochi` / `.look-mochi.dark` blocks at the end of `src/index.css` swap the tokens. Components never check the theme: if a screen needs something different in Mochi, give it a token or one of the hook classes below.
 
+- **Side colours:** Mochi makes Spend berry (`--color-spend*`: the switch, the header line, the active tab), so no Classic green is left; Invest stays blue.
 - **Light, "Strawberry milk":** canvas `#fff5f2` with faint pink polka dots, plum ink `#3b2433`, berry brand and primary `#d6336c` (white text 4.6:1), link `#c2255c`, pink lines. **Dark, "Midnight mochi":** canvas `#1c1526` with small stars, cards `#271e33`, ink `#fbeff5`, link `#ff9ebf`, same berry primary.
 - **Type:** Nunito for Latin, IBM Plex Sans Thai Looped for Thai. **Shape:** cards 30px round; `--shadow-soft` / `--shadow-lift` gain a solid edge under the card ("toy" look).
 - **Hook classes** (no effect in Classic): `progress-candy` on a progress fill (drifting stripes) and `cat-sticker` on a category icon tile (white die-cut edge, slight tilt). Bank cards and wallet tiles take bolder colour through `--card-face-*` and `--wallet-wash`. Buttons squish on press and the active nav icon wiggles, from CSS alone.

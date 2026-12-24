@@ -30,6 +30,8 @@ References: Apple (restraint, typographic precision), Linear (density without cl
 - Exception (Dec 2026, Bright's request): Spend Home has a daily logging streak with a flame buddy,
   stamps on the date strip and stickers at 3, 5, 10, 15, 20 days, 1 and 2 months (`spend/streak.ts`).
   It rewards logging only, never spending less, keeps stickers after a streak ends, and never scolds.
+  The popup shows only on days that earn a sticker; other days stamp quietly. A day marked "No spending"
+  wears a piggy bank stamp instead of the flame and still counts.
 
 ## Design Principles
 

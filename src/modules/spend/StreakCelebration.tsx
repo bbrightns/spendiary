@@ -3,10 +3,9 @@ import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
 import { ConfettiBurst } from '../../components/ui/ConfettiBurst'
 import { CheckIcon } from '../../components/icons'
-import { STORAGE_KEYS } from '../../lib/storageKeys'
 import { useToast } from '../../store/ToastContext'
 import { shiftDate } from './logic'
-import { DayStamp, FlameBuddy, Sticker } from './StreakArt'
+import { DayStamp, FlameBuddy, PiggyStamp, Sticker } from './StreakArt'
 import { StickerBook } from './StickerBook'
 import { newStickers, nextMilestone, type Milestone } from './streak'
 import { useStreak } from './useStreak'
@@ -23,64 +22,42 @@ const parse = (s: string) => {
   return new Date(y, m - 1, d)
 }
 
-/** The day the popup last showed on this device, so a second entry (or deleting and re-adding) doesn't repeat it */
-function lastShown(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.streakShownOn)
-  } catch {
-    return null
-  }
-}
-
-function markShown(day: string) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.streakShownOn, day)
-  } catch {
-    // Private mode: the popup may show again, which is harmless
-  }
-}
-
 /**
- * Watches the logging streak app-wide. The first entry of the day pops a celebration (a bobbing flame,
- * the count rolling up, the week's stamps), and a milestone adds its sticker to the book with confetti.
+ * Watches the logging streak app-wide. Only a day that earns a sticker pops a celebration (a bobbing
+ * flame, the count rolling up, the week's stamps, the new sticker and confetti); an ordinary day's
+ * stamp shows quietly on the Home date strip, so the popup stays a treat.
  */
 export function StreakCelebration() {
-  const { today, logged, streak, best, earned, updateSettings } = useStreak()
+  const { today, logged, noSpend, streak, best, earned, updateSettings } = useStreak()
   const { toasts, result, dismissToast } = useToast()
   const [shown, setShown] = useState<Shown | null>(null)
   const [count, setCount] = useState(0)
   const [bookOpen, setBookOpen] = useState(false)
   const [confetti, setConfetti] = useState(false)
-  // Today's state when last seen: null until the first render, so data already logged on open doesn't celebrate
+  // Today's state when last seen: null until the first render, so the count only rolls up for an entry made just now
   const wasToday = useRef<boolean | null>(null)
 
   useEffect(() => {
     const before = wasToday.current
     wasToday.current = streak.today
     const fresh = newStickers(streak.length, earned)
-    if (fresh.length) {
-      updateSettings({ streakStickers: { ...earned, ...Object.fromEntries(fresh.map((m) => [m.id, today])) } })
-    }
-    const firstToday = before === false && streak.today && lastShown() !== today
-    if (!firstToday && fresh.length === 0) {
+    if (fresh.length === 0) {
       // Undone while the popup was waiting its turn: nothing left to celebrate
       setShown((s) => (s && streak.length < s.length ? null : s))
       return
     }
-    const rollFrom = firstToday ? streak.length - 1 : streak.length
+    updateSettings({ streakStickers: { ...earned, ...Object.fromEntries(fresh.map((m) => [m.id, today])) } })
+    // Logged just now: roll the count up from yesterday's
+    const rollFrom = before === false && streak.today ? streak.length - 1 : streak.length
     setShown({ length: streak.length, rollFrom, stickers: fresh })
     setCount(rollFrom)
-    setConfetti(fresh.length > 0)
+    setConfetti(true)
     // Only a change in the streak itself should pop it; `earned` updates as a result
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streak.length, streak.today, today])
 
   // Wait for a payment's result popup, or a toast with Undo on it, so neither gets covered
   const open = !!shown && !result && !toasts.some((t) => t.action)
-
-  useEffect(() => {
-    if (open && streak.today) markShown(today)
-  }, [open, streak.today, today])
 
   // The popup says it better than a plain "saved" toast, which would sit on top of the week's stamps
   useEffect(() => {
@@ -101,15 +78,9 @@ export function StreakCelebration() {
 
   const message = !shown
     ? ''
-    : sticker
-      ? shown.stickers.length > 1
-        ? `${shown.stickers.length} new stickers for your book!`
-        : `You earned the ${sticker.name} sticker!`
-      : shown.length === 1
-        ? 'A new streak begins! Log again tomorrow to keep the little flame going.'
-        : next
-          ? `${next.days - shown.length} more ${next.days - shown.length === 1 ? 'day' : 'days'} to the ${next.name} sticker.`
-          : 'Every sticker collected. Keep it glowing.'
+    : `${shown.stickers.length > 1 ? `${shown.stickers.length} new stickers for your book!` : `You earned the ${sticker?.name} sticker!`} ${
+        next ? `Next up: ${next.name} at ${next.label}.` : 'Every sticker collected. Keep it glowing.'
+      }`
 
   return (
     <>
@@ -153,20 +124,27 @@ export function StreakCelebration() {
             <ol className="mt-5 grid w-full grid-cols-7 gap-1" aria-label="The last 7 days">
               {week.map((d, i) => {
                 const on = logged.has(d)
+                const piggy = noSpend.has(d)
                 const isToday = d === today
                 return (
                   <li key={d} className="flex flex-col items-center gap-1.5">
                     <span className={`text-2xs font-semibold ${isToday ? 'text-flame-ink' : 'text-ink-muted'}`}>
                       {parse(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}
                     </span>
-                    <span className={`grid h-9 w-9 place-items-center rounded-full ${on ? 'bg-flame-soft' : 'border-2 border-line'}`}>
+                    <span className={`grid h-9 w-9 place-items-center rounded-full ${on ? (piggy ? 'bg-piggy-soft' : 'bg-flame-soft') : 'border-2 border-line'}`}>
                       {on && (
                         <span
                           className={`relative grid place-items-center ${isToday ? 'animate-stamp' : ''}`}
                           style={isToday ? { animationDelay: '450ms' } : { animationDelay: `${i * 40}ms` }}
                         >
-                          <DayStamp className="h-6 w-6 text-flame" />
-                          <CheckIcon className="absolute top-2 h-3 w-3 text-white" strokeWidth={3.4} />
+                          {piggy ? (
+                            <PiggyStamp className="h-6 w-6 text-piggy" />
+                          ) : (
+                            <>
+                              <DayStamp className="h-6 w-6 text-flame" />
+                              <CheckIcon className="absolute top-2 h-3 w-3 text-white" strokeWidth={3.4} />
+                            </>
+                          )}
                         </span>
                       )}
                     </span>
