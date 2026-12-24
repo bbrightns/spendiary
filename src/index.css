@@ -907,7 +907,10 @@ input[type="number"]::-webkit-outer-spin-button {
   --color-primary: #d6336c;
   --color-primary-hover: #c2255c;
 
-  --color-spend-soft: #d3f4e4;
+  /* Spend's side colour is berry in Mochi (switch, header line, active tab); Invest stays blue */
+  --color-spend: #d6336c;
+  --color-spend-ink: #a61e4d;
+  --color-spend-soft: #ffe3ec;
 
   --radius-card: 1.875rem;
   --shadow-soft: 0 3px 0 var(--color-line), 0 10px 26px -14px rgb(201 58 108 / 0.28);
@@ -934,7 +937,9 @@ input[type="number"]::-webkit-outer-spin-button {
   --color-primary: #d6336c;
   --color-primary-hover: #c2255c;
 
-  --color-spend-soft: rgb(94 224 168 / 0.16);
+  --color-spend: #d6336c;
+  --color-spend-ink: #ff9ebf;
+  --color-spend-soft: rgb(255 158 191 / 0.16);
   --color-flame-soft: #3b2a24;
 
   --shadow-soft: 0 3px 0 rgb(0 0 0 / 0.3), 0 10px 26px -12px rgb(0 0 0 / 0.6);
