@@ -392,7 +392,7 @@ export function Settings() {
               },
             ]}
           />
-          {/* Spend's phone tab bar; hidden on desktop, where the sidebar replaces it */}
+          {/* Both sides' phone tab bar; hidden on desktop, where the sidebar replaces it */}
           <div className="mt-5 lg:hidden">
             <p className="mb-1.5 text-sm font-semibold text-ink-soft">Tab bar</p>
             <SegmentedControl
