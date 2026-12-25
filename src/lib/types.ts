@@ -515,6 +515,8 @@ export interface SpendSettings {
   streakStickers?: Record<string, string>
   /** Days marked "no spending" on Home (YYYY-MM-DD, newest first): they count as logged for the streak */
   noSpendDays?: string[]
+  /** Empty days you answered "Start over" on in the streak catch-up card (YYYY-MM-DD), so it stops asking about them */
+  streakSkippedDays?: string[]
 }
 
 /** A user-made Spend category. `tone` and `icon` are keys from the Spend module's palettes. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestStreak, currentStreak, loggedDays, milestoneOn, newStickers, nextMilestone, noSpendOnlyDays, toggleNoSpend } from './streak'
+import { addNoSpend, addSkipped, bestStreak, catchUpDays, currentStreak, loggedDays, milestoneOn, newStickers, nextMilestone, noSpendOnlyDays, toggleNoSpend } from './streak'
 
 const tx = (date: string, extra: Record<string, unknown> = {}) => ({ date, ...extra })
 
@@ -66,5 +66,54 @@ describe('toggleNoSpend', () => {
     const b = toggleNoSpend(a, '2026-12-22')
     expect(b).toEqual(['2026-12-22', '2026-12-20'])
     expect(toggleNoSpend(b, '2026-12-22')).toEqual(['2026-12-20'])
+  })
+})
+
+describe('catchUpDays', () => {
+  const today = '2026-12-25'
+  const run = (from: string, to: string) => {
+    const out: string[] = []
+    for (let d = from; d <= to; d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)) out.push(d)
+    return out
+  }
+  it('asks about a forgotten day 8 days back, even when every day after it is logged', () => {
+    const logged = new Set([...run('2026-12-01', '2026-12-16'), ...run('2026-12-18', '2026-12-25')])
+    expect(catchUpDays(logged, today)).toEqual(['2026-12-17'])
+  })
+  it('asks about the days since you last opened the app, oldest first, but not today', () => {
+    expect(catchUpDays(new Set(run('2026-12-10', '2026-12-20')), today)).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'])
+  })
+  it('asks about a long trip too, past the 7-day strip', () => {
+    expect(catchUpDays(new Set([...run('2026-12-01', '2026-12-05'), '2026-12-25']), today)).toEqual(run('2026-12-06', '2026-12-24'))
+  })
+  it('joins several gaps when real runs sit between them', () => {
+    const logged = new Set([...run('2026-12-01', '2026-12-10'), ...run('2026-12-12', '2026-12-18'), ...run('2026-12-20', '2026-12-25')])
+    expect(catchUpDays(logged, today)).toEqual(['2026-12-11', '2026-12-19'])
+  })
+  it('stops at a gap after only a day or two of logging, so casual logging isn’t questioned', () => {
+    const logged = new Set(['2026-12-15', ...run('2026-12-17', '2026-12-18'), ...run('2026-12-20', '2026-12-25')])
+    expect(catchUpDays(logged, today)).toEqual([])
+    expect(catchUpDays(new Set(['2026-12-20']), today)).toEqual([])
+  })
+  it('never asks about days before your first stamp, or when nothing is logged', () => {
+    expect(catchUpDays(new Set(run('2026-12-20', '2026-12-24')), today)).toEqual([])
+    expect(catchUpDays(new Set(), today)).toEqual([])
+  })
+  it('stops at a day you chose to start over on', () => {
+    const logged = new Set([...run('2026-12-10', '2026-12-18'), ...run('2026-12-21', '2026-12-23')])
+    expect(catchUpDays(logged, today)).toEqual(['2026-12-19', '2026-12-20', '2026-12-24'])
+    expect(catchUpDays(logged, today, ['2026-12-19', '2026-12-20'])).toEqual(['2026-12-24'])
+  })
+  it('only looks back 60 days', () => {
+    expect(catchUpDays(new Set(run('2026-09-01', '2026-09-30')), today)).toEqual([])
+  })
+})
+
+describe('addNoSpend / addSkipped', () => {
+  it('adds many days at once, newest first, without duplicates', () => {
+    expect(addNoSpend(['2026-12-20'], ['2026-12-18', '2026-12-20'])).toEqual(['2026-12-20', '2026-12-18'])
+  })
+  it('drops skipped days older than the catch-up window', () => {
+    expect(addSkipped(['2026-01-01'], ['2026-12-24'], '2026-12-25')).toEqual(['2026-12-24'])
   })
 })
