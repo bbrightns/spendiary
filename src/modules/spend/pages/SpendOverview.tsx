@@ -25,6 +25,7 @@ import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
 import { DayStamp, FlameBuddy, PiggyStamp, Sticker } from '../StreakArt'
 import { StickerBook } from '../StickerBook'
+import { StreakCatchUp } from '../StreakCatchUp'
 import { countsAsLogged, MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
 import { useStreak } from '../useStreak'
 
@@ -96,7 +97,7 @@ export function SpendOverview() {
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const [bookOpen, setBookOpen] = useState(false)
-  const { logged, noSpend: piggyDays, streak, best, earned } = useStreak()
+  const { logged, noSpend: piggyDays, streak, best, earned, paused } = useStreak()
   const noSpend = (settings.noSpendDays ?? []).includes(day)
   const stickerCount = MILESTONES.filter((m) => earned[m.id]).length
   const nextSticker = nextMilestone(streak.length)
@@ -260,15 +261,17 @@ export function SpendOverview() {
           type="button"
           onClick={() => setBookOpen(true)}
           className="-mx-1 mb-4 flex w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-2xl bg-flame-soft px-3 py-2 text-left cursor-pointer"
-          aria-label={`${streak.length}-day streak, ${stickerCount} of ${MILESTONES.length} stickers. Open the sticker book`}
+          aria-label={`${paused > 0 ? `${paused}-day streak, paused` : `${streak.length}-day streak`}, ${stickerCount} of ${MILESTONES.length} stickers. Open the sticker book`}
         >
           <FlameBuddy className={`h-9 w-8 shrink-0 ${streak.today ? 'animate-flame-bob' : ''}`} awake={streak.today} />
           <span className="min-w-0 flex-1">
             <span className="block font-display text-sm font-extrabold text-flame-ink tnum">
-              {streak.length > 0 ? `${streak.length}-day streak` : 'Start a streak'}
+              {paused > 0 ? `${paused}-day streak · paused` : streak.length > 0 ? `${streak.length}-day streak` : 'Start a streak'}
             </span>
             <span className="block text-xs text-ink-muted">
-              {!streak.today
+              {paused > 0
+                ? 'Answer below to keep it going'
+                : !streak.today
                 ? streak.length > 0
                   ? 'Log today to keep it'
                   : 'Log anything today for your first stamp'
@@ -288,6 +291,9 @@ export function SpendOverview() {
             </span>
           </span>
         </button>
+
+        {/* Empty days left behind: ask about them instead of breaking the streak */}
+        <StreakCatchUp />
 
         <div className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Pick a day">
           {days.map((d) => {

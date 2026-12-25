@@ -123,3 +123,49 @@ export function toggleNoSpend(list: string[] = [], date: string): string[] {
   const next = list.includes(date) ? list.filter((d) => d !== date) : [...list, date]
   return next.sort((a, b) => b.localeCompare(a)).slice(0, NO_SPEND_KEEP)
 }
+
+/** How far back the catch-up card asks about empty days: as long as the longest milestone */
+export const CATCH_UP_DAYS = 60
+
+/** A run needs this many logged days in a row before the gap after it is worth asking about (the first sticker) */
+const CATCH_UP_MIN_RUN = 3
+
+/**
+ * Empty days the app should ask about, oldest first. Walking back from yesterday, each empty stretch is
+ * asked about when a real run (at least {@link CATCH_UP_MIN_RUN} logged days in a row) sits right before
+ * it, so marking it would join a streak back up; the walk stops at the first stretch that doesn't qualify,
+ * so someone who logs now and then isn't asked about every day off. Days you said "Start over" on end it
+ * too, and only the last {@link CATCH_UP_DAYS} days are looked at. Today isn't asked (it isn't over).
+ */
+export function catchUpDays(logged: Set<string>, today: string, skipped: string[] = []): string[] {
+  const skip = new Set(skipped)
+  // Newest first: alternating stretches of empty days and logged runs, up to a skipped day or the window's edge
+  const parts: { empty: boolean; days: string[] }[] = []
+  for (let i = 1; i <= CATCH_UP_DAYS; i++) {
+    const d = shiftDate(today, -i)
+    if (skip.has(d)) break
+    const empty = !logged.has(d)
+    const last = parts[parts.length - 1]
+    if (last && last.empty === empty) last.days.push(d)
+    else parts.push({ empty, days: [d] })
+  }
+  const asked: string[] = []
+  for (let j = 0; j < parts.length; j++) {
+    if (!parts[j].empty) continue
+    const before = parts[j + 1]
+    if (!before || before.days.length < CATCH_UP_MIN_RUN) break
+    asked.push(...parts[j].days)
+  }
+  return asked.sort()
+}
+
+/** Mark several days as no-spend at once (already marked ones stay), sorted newest first and bounded */
+export function addNoSpend(list: string[] = [], dates: string[]): string[] {
+  return [...new Set([...list, ...dates])].sort((a, b) => b.localeCompare(a)).slice(0, NO_SPEND_KEEP)
+}
+
+/** Remember the days you chose to start over on, so the card stops asking; only the catch-up window is kept */
+export function addSkipped(list: string[] = [], dates: string[], today: string): string[] {
+  const from = shiftDate(today, -CATCH_UP_DAYS)
+  return [...new Set([...list, ...dates])].filter((d) => d >= from).sort((a, b) => b.localeCompare(a))
+}
