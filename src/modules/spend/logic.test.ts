@@ -33,6 +33,7 @@ import {
   followingStatement,
   isNearCutoff,
   statementFor,
+  statementOpensOn,
   unbilledOpening,
   cardCycle,
   dayAllowance,
@@ -550,6 +551,25 @@ describe('cardStatementPeriod', () => {
     const late = { statementDay: 30, dueDay: 15 }
     expect(cardStatementPeriod(late, '2027-02-20')).toEqual({ start: '2027-01-31', end: '2027-02-28' })
     expect(cardStatementPeriod(late, '2027-03-01')).toEqual({ start: '2027-03-01', end: '2027-03-30' })
+  })
+})
+
+describe('statementOpensOn', () => {
+  const today = '2026-12-30'
+  const c = { ...card({ balance: 3030.74 }), statementDay: 17, dueDay: 5 }
+  const charge = txn({ accountId: c.id, amount: 3030.74, date: '2026-12-10' })
+  const opens = (balance: number, txns: SpendTransaction[]) => {
+    const b = { ...c, balance }
+    return cardStatementPeriod(b, statementOpensOn(cardBill(b, txns, 5, today), today))
+  }
+  it('opens on the closed cycle while its bill is unpaid, new charges or not', () => {
+    const closed = { start: '2026-11-18', end: '2026-12-17' }
+    expect(opens(3030.74, [charge])).toEqual(closed)
+    expect(opens(3130.74, [charge, txn({ accountId: c.id, amount: 100, date: '2026-12-20' })])).toEqual(closed)
+  })
+  it('opens on the current cycle once the bill is paid', () => {
+    const pay = txn({ type: 'transfer', accountId: 'w1', toAccountId: c.id, amount: 3030.74, date: '2026-12-28' })
+    expect(opens(0, [charge, pay])).toEqual({ start: '2026-12-18', end: '2027-01-17' })
   })
 })
 
