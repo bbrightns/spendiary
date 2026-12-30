@@ -13,7 +13,18 @@ import { LocationSelect } from './LocationSelect'
 import { findMatchingHolding, GRAMS_PER_BAHT_GOLD, hasRealPrice, looksSwapped, priceGap } from '../../lib/calc'
 import { dcaNextNote } from './dcaNextNote'
 import { fetchStockPricesUsd } from '../../lib/prices'
-import { BuyPreview } from './BuyPreview'
+import { BuyPreview, BuyWarning } from './BuyPreview'
+import { ChevronDownIcon } from '../icons'
+import { STORAGE_KEYS } from '../../lib/storageKeys'
+
+const FUND_INPUTS = ['nav', 'units'] as const
+const GOLD_INPUTS = ['grams', 'baht', 'price', 'price_baht'] as const
+
+/** The way this device last typed in a buy, or the first option */
+function lastInput<T extends string>(key: string, options: readonly T[]): T {
+  const saved = localStorage.getItem(key)
+  return options.find((o) => o === saved) ?? options[0]
+}
 
 interface Props {
   open: boolean
@@ -31,6 +42,11 @@ function fmtNum(val: number | undefined | null, maxDec = 4): string {
   })
 }
 
+/**
+ * Logs a DCA buy. Opens short: the amount (filled in from the plan) and what it bought, so typing one
+ * number and pressing Enter is enough. "View more details" unfolds the rest in place. Something only
+ * the user can fill in (a name for a first location, a missing FX rate) shows without it.
+ */
 export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
   const { data, confirmDcaBuy, undoDcaBuy, usdThb } = useData()
   const { showToast, showResult, hideResult } = useToast()
@@ -48,12 +64,12 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
   const [showFxEdit, setShowFxEdit] = useState(false)
 
   // Mutual Fund specific state
-  const [fundInputMode, setFundInputMode] = useState<'nav' | 'units'>('nav')
+  const [fundInputMode, setFundInputMode] = useState<(typeof FUND_INPUTS)[number]>('nav')
   const [fundNav, setFundNav] = useState<number | ''>('')
   const [fundUnits, setFundUnits] = useState<number | ''>('')
 
   // Gold specific state
-  const [goldInputMode, setGoldInputMode] = useState<'grams' | 'baht' | 'price' | 'price_baht'>('grams')
+  const [goldInputMode, setGoldInputMode] = useState<(typeof GOLD_INPUTS)[number]>('grams')
   const [goldPricePerGram, setGoldPricePerGram] = useState<number | ''>('')
   const [goldPricePerBaht, setGoldPricePerBaht] = useState<number | ''>('')
   const [goldGrams, setGoldGrams] = useState<number | ''>('')
@@ -69,6 +85,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
   // Cash account this buy is paid from ('' = not tracked)
   const [payFromId, setPayFromId] = useState('')
 
+  const [showMore, setShowMore] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const wasOpen = useRef(false)
@@ -105,6 +122,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
     wasOpen.current = open
     if (!justOpened || !plan) return
     setShowErrors(false)
+    setShowMore(false)
 
     // Initial target holding
     const initialMatched = findMatchingHolding(data.holdings, plan)
@@ -118,7 +136,8 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
     setFxRate(rate > 0 ? rate : '')
     setUnitsBought('')
     setLiveStockPrice(null)
-    setShowFxEdit(false)
+    // No real rate yet: it has to be typed in
+    setShowFxEdit(rate <= 0)
 
     if (plan.assetClass === 'stock') {
       const ticker = initialMatched?.ticker || plan.ticker || plan.name
@@ -135,14 +154,16 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
     }
 
     // Mutual Fund initialization
-    setFundInputMode('nav')
+    setFundInputMode(lastInput(STORAGE_KEYS.logBuyFundInput, FUND_INPUTS))
     setFundNav('')
     setFundUnits('')
 
     // Gold initialization
-    setGoldInputMode('grams')
+    setGoldInputMode(lastInput(STORAGE_KEYS.logBuyGoldInput, GOLD_INPUTS))
     setGoldPricePerGram('')
+    setGoldPricePerBaht('')
     setGoldGrams('')
+    setGoldBaht('')
 
     // Crypto initialization
     setSats('')
@@ -291,6 +312,18 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
       : `${fmtNum(fundUnitsNum, 4)} units looks like a NAV (your average is ฿${fmtNum(fundAvgCost, 2)} / unit). Did you swap the units and the NAV?`
     : undefined
 
+  const warning = isFund
+    ? fundSwapWarning
+    : isStock && hasValidStock
+    ? gapWarning(stockImpliedPriceUsd * fxRateNum, stockMarketThb, '/ share', 'shares')
+    : isBtc && hasValidBtc
+    ? gapWarning(btcImpliedPriceThbPerBtc, marketPrice, '/ BTC', 'sats')
+    : isGold && hasValidGold
+    ? gapWarning(goldImpliedPricePerGram * GRAMS_PER_BAHT_GOLD, marketPrice ? marketPrice * GRAMS_PER_BAHT_GOLD : null, '/ gold baht', goldInputMode === 'grams' || goldInputMode === 'baht' ? 'weight' : 'price')
+    : isCrypto && !isBtc && cryptoPricePerUnit <= 0
+    ? 'Set a current price for this coin first: the units are worked out from it.'
+    : undefined
+
   const valid = isStock
     ? stockUnitsBoughtNum > 0 && amountThbNum > 0 && fxRateNum > 0
     : isFund
@@ -373,6 +406,8 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
   function applyConfirm() {
     if (!plan) return
     const p = plan
+    if (isFund) localStorage.setItem(STORAGE_KEYS.logBuyFundInput, fundInputMode)
+    if (isGold) localStorage.setItem(STORAGE_KEYS.logBuyGoldInput, goldInputMode)
     // The day this buy is for: a missed day when logging one late
     const today = date ?? localDateStr()
     const payment = payFromId && amountThbNum > 0 ? { accountId: payFromId, amount: amountThbNum } : undefined
@@ -529,7 +564,8 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
     onClose()
   }
 
-  const locationPicker = (
+  // A first or new location needs a name, so it can't stay folded away
+  const locationPicker = (showMore || selectedLocId === NEW_LOCATION) && (
     <LocationSelect
       assetClass={assetClass}
       locations={locations}
@@ -541,13 +577,21 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
     />
   )
 
+  // The short form's one line on what was filled in for you, so a buy never lands somewhere unnoticed
+  const summary = [
+    `Into ${!isCash && !holding ? `a new holding, ${plan.name}` : targetSubtitleText}`,
+    isCrypto && !isBtc && cryptoUnitsToAdd > 0 ? `${fmtNum(cryptoUnitsToAdd, 8)} ${cryptoTicker}` : undefined,
+    payFrom ? `paid from ${payFrom.name}` : 'no account set',
+  ].filter(Boolean).join(' · ')
+  const payFromMissing = !!payFromGone && !payFromId
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       // A missed day says which day it's for
       title={`${isCash ? 'Log deposit' : 'Log buy'}${date ? ` · ${new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`}
-      description={`${logName}${targetSubtitleText !== logName ? ` · into "${targetSubtitleText}"` : ''} · ${
+      description={!showMore ? logName : `${logName}${targetSubtitleText !== logName ? ` · into "${targetSubtitleText}"` : ''} · ${
         isCash ? 'log it after you move the money.' : "Spendiary doesn't trade for you; log it after you buy at your broker."
       }`}
       footer={
@@ -564,7 +608,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
       }
     >
       <div className="space-y-4">
-        {data.holdings.length > 0 && !isCash && (
+        {showMore && data.holdings.length > 0 && !isCash && (
           <SelectField
             label="Target holding in portfolio"
             value={targetHoldingId}
@@ -594,6 +638,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
         )}
         {isCash && !depositGone && (
           <div className="space-y-4">
+            {showMore && (
             <div className="rounded-2xl bg-surface-muted p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-ink-muted">Destination account</span>
@@ -614,13 +659,15 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 </span>
               </div>
             </div>
+            )}
 
             <NumberField
               label="Deposit amount (THB)"
               prefix="฿"
               value={amountSpentThb}
               onChange={setAmountSpentThb}
-              placeholder="5,000"
+              placeholder="Enter baht"
+              autoFocus
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
           </div>
@@ -636,20 +683,22 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
               prefix="฿"
               value={amountSpentThb}
               onChange={setAmountSpentThb}
-              placeholder="2,000"
+              placeholder="Enter baht"
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
 
-            <SegmentedControl
-              size="sm"
-              gridCols={2}
-              value={fundInputMode}
-              onChange={setFundInputMode}
-              options={[
-                { value: 'nav', label: 'NAV / unit' },
-                { value: 'units', label: 'Units received' },
-              ]}
-            />
+            {showMore && (
+              <SegmentedControl
+                size="sm"
+                gridCols={2}
+                value={fundInputMode}
+                onChange={setFundInputMode}
+                options={[
+                  { value: 'nav', label: 'NAV / unit' },
+                  { value: 'units', label: 'Units received' },
+                ]}
+              />
+            )}
 
             {fundInputMode === 'nav' ? (
               <NumberField
@@ -657,7 +706,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 prefix="฿"
                 value={fundNav}
                 onChange={setFundNav}
-                placeholder="e.g. 42.2424"
+                placeholder="Enter NAV"
                 autoFocus
                 error={showErrors && fundUnitsNum <= 0 ? 'NAV required (> 0)' : undefined}
               />
@@ -666,23 +715,25 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 label="Units received"
                 value={fundUnits}
                 onChange={setFundUnits}
-                placeholder="e.g. 108.1081"
+                placeholder="Enter units"
                 autoFocus
                 error={showErrors && fundUnitsNum <= 0 ? 'Units received required (> 0)' : undefined}
               />
             )}
 
-            <BuyPreview
-              paid={thb(amountThbNum)}
-              got={hasValidFund ? `${fmtNum(fundUnitsNum, 4)} units` : undefined}
-              total={`${fmtNum(hasValidFund ? fundNewTotalUnits : fundCurrentUnits, 4)} units`}
-              warning={fundSwapWarning}
-              details={[
-                { label: 'NAV this buy', value: hasValidFund ? `฿${fmtNum(fundImpliedNav, 4)} / unit` : '—' },
-                { label: 'Average cost', value: hasValidFund ? `฿${fmtNum(fundNewAvgCostThb, 4)} / unit` : fundCurrentUnits > 0 ? `฿${fmtNum(fundCurrentThbInvested / fundCurrentUnits, 4)} / unit` : '—' },
-                { label: 'Total put in', value: thb(hasValidFund ? fundNewTotalThbInvested : fundCurrentThbInvested) },
-              ]}
-            />
+            {showMore && (
+              <BuyPreview
+                paid={thb(amountThbNum)}
+                got={hasValidFund ? `${fmtNum(fundUnitsNum, 4)} units` : undefined}
+                total={`${fmtNum(hasValidFund ? fundNewTotalUnits : fundCurrentUnits, 4)} units`}
+                warning={warning}
+                details={[
+                  { label: 'NAV this buy', value: hasValidFund ? `฿${fmtNum(fundImpliedNav, 4)} / unit` : '—' },
+                  { label: 'Average cost', value: hasValidFund ? `฿${fmtNum(fundNewAvgCostThb, 4)} / unit` : fundCurrentUnits > 0 ? `฿${fmtNum(fundCurrentThbInvested / fundCurrentUnits, 4)} / unit` : '—' },
+                  { label: 'Total put in', value: thb(hasValidFund ? fundNewTotalThbInvested : fundCurrentThbInvested) },
+                ]}
+              />
+            )}
           </div>
         )}
 
@@ -692,7 +743,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
         {isStock && (
           <div className="space-y-4">
             {/* Live Market Price Banner if fetched */}
-            {liveStockPrice !== null && liveStockPrice > 0 && (
+            {showMore && liveStockPrice !== null && liveStockPrice > 0 && (
               <div className="flex items-center justify-between rounded-2xl bg-surface-muted px-4 py-2.5">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold text-ink-soft">Market price</span>
@@ -711,33 +762,35 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 prefix="฿"
                 value={amountSpentThb}
                 onChange={setAmountSpentThb}
-                placeholder="2,000"
+                placeholder="Enter baht"
                 error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
               />
-              <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
-                <span>
-                  ≈ <strong className="font-semibold text-ink">${fxRateNum > 0 ? (amountThbNum / fxRateNum).toFixed(2) : '0.00'} USD</strong>
-                  {' · '}
-                  Live FX: ฿{fxRateNum.toFixed(2)}
-                </span>
-                {!showFxEdit ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowFxEdit(true)}
-                    className="font-semibold text-link hover:underline cursor-pointer"
-                  >
-                    Adjust FX rate
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowFxEdit(false)}
-                    className="font-medium text-ink-muted hover:text-ink cursor-pointer"
-                  >
-                    Hide
-                  </button>
-                )}
-              </div>
+              {showMore && (
+                <div className="flex items-center justify-between px-1 text-xs text-ink-muted">
+                  <span>
+                    ≈ <strong className="font-semibold text-ink">${fxRateNum > 0 ? (amountThbNum / fxRateNum).toFixed(2) : '0.00'} USD</strong>
+                    {' · '}
+                    Live FX: ฿{fxRateNum.toFixed(2)}
+                  </span>
+                  {!showFxEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowFxEdit(true)}
+                      className="font-semibold text-link hover:underline cursor-pointer"
+                    >
+                      Adjust FX rate
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowFxEdit(false)}
+                      className="font-medium text-ink-muted hover:text-ink cursor-pointer"
+                    >
+                      Hide
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Optional Collapsible FX Rate editor */}
@@ -760,7 +813,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 label="Shares bought"
                 value={unitsBought}
                 onChange={setUnitsBought}
-                placeholder="e.g. 0.3000"
+                placeholder="Enter shares"
                 autoFocus
                 error={showErrors && stockUnitsBoughtNum <= 0 ? 'Shares bought required (> 0)' : undefined}
               />
@@ -785,17 +838,19 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
 
             {usesLocation && locationPicker}
 
-            <BuyPreview
-              paid={thb(amountThbNum)}
-              got={hasValidStock ? `${fmtNum(stockUnitsBoughtNum, 4)} shares` : undefined}
-              total={`${fmtNum(hasValidStock ? stockNewTotalUnits : stockCurrentUnits, 4)} shares`}
-              warning={hasValidStock ? gapWarning(stockImpliedPriceUsd * fxRateNum, stockMarketThb, '/ share', 'shares') : undefined}
-              details={[
-                { label: 'Price this buy', value: hasValidStock ? `$${fmtNum(stockImpliedPriceUsd, 2)} / share (≈ ${thb(stockImpliedPriceUsd * fxRateNum)})` : '—' },
-                { label: 'Average cost', value: hasValidStock ? `${thb(stockNewAvgCostThb)} / share` : stockCurrentUnits > 0 ? `${thb(stockCurrentThbInvested / stockCurrentUnits)} / share` : '—' },
-                { label: 'Total put in', value: thb(hasValidStock ? stockNewTotalThbInvested : stockCurrentThbInvested) },
-              ]}
-            />
+            {showMore && (
+              <BuyPreview
+                paid={thb(amountThbNum)}
+                got={hasValidStock ? `${fmtNum(stockUnitsBoughtNum, 4)} shares` : undefined}
+                total={`${fmtNum(hasValidStock ? stockNewTotalUnits : stockCurrentUnits, 4)} shares`}
+                warning={warning}
+                details={[
+                  { label: 'Price this buy', value: hasValidStock ? `$${fmtNum(stockImpliedPriceUsd, 2)} / share (≈ ${thb(stockImpliedPriceUsd * fxRateNum)})` : '—' },
+                  { label: 'Average cost', value: hasValidStock ? `${thb(stockNewAvgCostThb)} / share` : stockCurrentUnits > 0 ? `${thb(stockCurrentThbInvested / stockCurrentUnits)} / share` : '—' },
+                  { label: 'Total put in', value: thb(hasValidStock ? stockNewTotalThbInvested : stockCurrentThbInvested) },
+                ]}
+              />
+            )}
           </div>
         )}
 
@@ -809,7 +864,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
               prefix="฿"
               value={amountSpentThb}
               onChange={setAmountSpentThb}
-              placeholder="2,000"
+              placeholder="Enter baht"
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
 
@@ -817,7 +872,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
               label="Sats bought"
               value={sats}
               onChange={setSats}
-              placeholder="e.g. 27,645"
+              placeholder="Enter sats"
               autoFocus
               step={1}
               error={showErrors && satsNum <= 0 ? 'Sats bought required (> 0)' : undefined}
@@ -825,18 +880,20 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
 
             {locationPicker}
 
-            <BuyPreview
-              paid={thb(amountThbNum)}
-              got={hasValidBtc ? `${fmtNum(satsNum, 0)} sats` : undefined}
-              total={`${fmtNum(hasValidBtc ? btcNewTotalSats : btcCurrentTotalSats, 0)} sats`}
-              totalSub={`${fmtNum((hasValidBtc ? btcNewTotalSats : btcCurrentTotalSats) / SATS_PER_BTC, 8)} BTC`}
-              warning={hasValidBtc ? gapWarning(btcImpliedPriceThbPerBtc, marketPrice, '/ BTC', 'sats') : undefined}
-              details={[
-                { label: 'Price this buy', value: hasValidBtc ? `${thb(btcImpliedPriceThbPerBtc)} / BTC` : '—' },
-                { label: 'Average cost', value: hasValidBtc ? `${thb(btcNewAvgCostThb)} / BTC` : btcCurrentTotalSats > 0 ? `${thb((btcCurrentTotalThb / btcCurrentTotalSats) * SATS_PER_BTC)} / BTC` : '—' },
-                { label: 'Total put in', value: thb(hasValidBtc ? btcNewTotalThbInvested : btcCurrentTotalThb) },
-              ]}
-            />
+            {showMore && (
+              <BuyPreview
+                paid={thb(amountThbNum)}
+                got={hasValidBtc ? `${fmtNum(satsNum, 0)} sats` : undefined}
+                total={`${fmtNum(hasValidBtc ? btcNewTotalSats : btcCurrentTotalSats, 0)} sats`}
+                totalSub={`${fmtNum((hasValidBtc ? btcNewTotalSats : btcCurrentTotalSats) / SATS_PER_BTC, 8)} BTC`}
+                warning={warning}
+                details={[
+                  { label: 'Price this buy', value: hasValidBtc ? `${thb(btcImpliedPriceThbPerBtc)} / BTC` : '—' },
+                  { label: 'Average cost', value: hasValidBtc ? `${thb(btcNewAvgCostThb)} / BTC` : btcCurrentTotalSats > 0 ? `${thb((btcCurrentTotalThb / btcCurrentTotalSats) * SATS_PER_BTC)} / BTC` : '—' },
+                  { label: 'Total put in', value: thb(hasValidBtc ? btcNewTotalThbInvested : btcCurrentTotalThb) },
+                ]}
+              />
+            )}
           </div>
         )}
 
@@ -847,16 +904,19 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
               prefix="฿"
               value={amountSpentThb}
               onChange={setAmountSpentThb}
-              placeholder="2,000"
+              placeholder="Enter baht"
+              autoFocus
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
-            <BuyPreview
-              paid={thb(amountThbNum)}
-              got={cryptoUnitsToAdd > 0 ? `${fmtNum(cryptoUnitsToAdd, 8)} ${cryptoTicker}` : undefined}
-              total={`${fmtNum(cryptoCurrentUnits + cryptoUnitsToAdd, 8)} ${cryptoTicker}`}
-              warning={cryptoPricePerUnit > 0 ? undefined : 'Set a current price for this coin first: the units are worked out from it.'}
-              details={[{ label: 'Price used', value: cryptoPricePerUnit > 0 ? `฿${fmtNum(cryptoPricePerUnit, 8)} / ${cryptoTicker}` : '—' }]}
-            />
+            {showMore && (
+              <BuyPreview
+                paid={thb(amountThbNum)}
+                got={cryptoUnitsToAdd > 0 ? `${fmtNum(cryptoUnitsToAdd, 8)} ${cryptoTicker}` : undefined}
+                total={`${fmtNum(cryptoCurrentUnits + cryptoUnitsToAdd, 8)} ${cryptoTicker}`}
+                warning={warning}
+                details={[{ label: 'Price used', value: cryptoPricePerUnit > 0 ? `฿${fmtNum(cryptoPricePerUnit, 8)} / ${cryptoTicker}` : '—' }]}
+              />
+            )}
           </div>
         )}
 
@@ -870,29 +930,31 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
               prefix="฿"
               value={amountSpentThb}
               onChange={setAmountSpentThb}
-              placeholder="2,000"
+              placeholder="Enter baht"
               error={showErrors && amountThbNum <= 0 ? 'Required (> 0)' : undefined}
             />
 
-            <SegmentedControl
-              size="sm"
-              gridCols={2}
-              value={goldInputMode}
-              onChange={setGoldInputMode}
-              options={[
-                { value: 'grams', label: 'Weight (g)' },
-                { value: 'baht', label: 'Weight (gold baht)' },
-                { value: 'price', label: 'Price / gram (฿/g)' },
-                { value: 'price_baht', label: 'Price / gold baht' },
-              ]}
-            />
+            {showMore && (
+              <SegmentedControl
+                size="sm"
+                gridCols={2}
+                value={goldInputMode}
+                onChange={setGoldInputMode}
+                options={[
+                  { value: 'grams', label: 'Weight (g)' },
+                  { value: 'baht', label: 'Weight (gold baht)' },
+                  { value: 'price', label: 'Price / gram (฿/g)' },
+                  { value: 'price_baht', label: 'Price / gold baht' },
+                ]}
+              />
+            )}
 
             {goldInputMode === 'grams' && (
               <NumberField
                 label="Grams bought (g)"
                 value={goldGrams}
                 onChange={setGoldGrams}
-                placeholder="e.g. 15.244"
+                placeholder="Enter grams"
                 autoFocus
                 step={0.0001}
                 error={showErrors && goldGramsToAdd <= 0 ? 'Grams bought required (> 0)' : undefined}
@@ -903,7 +965,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 label="Weight bought in gold baht (1 gold baht = 15.244 g)"
                 value={goldBaht}
                 onChange={setGoldBaht}
-                placeholder="e.g. 1.0"
+                placeholder="Enter gold baht"
                 autoFocus
                 step={0.0001}
                 error={showErrors && goldGramsToAdd <= 0 ? 'Weight in gold baht required (> 0)' : undefined}
@@ -915,7 +977,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 prefix="฿"
                 value={goldPricePerGram}
                 onChange={setGoldPricePerGram}
-                placeholder="e.g. 2,850"
+                placeholder="Enter price"
                 autoFocus
                 error={showErrors && goldGramsToAdd <= 0 ? 'Price per gram required (> 0)' : undefined}
               />
@@ -926,7 +988,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 prefix="฿"
                 value={goldPricePerBaht}
                 onChange={setGoldPricePerBaht}
-                placeholder="e.g. 43,500"
+                placeholder="Enter price"
                 autoFocus
                 error={showErrors && goldGramsToAdd <= 0 ? 'Price per gold baht required (> 0)' : undefined}
               />
@@ -934,23 +996,26 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
 
             {locationPicker}
 
-            <BuyPreview
-              paid={thb(amountThbNum)}
-              got={hasValidGold ? `${fmtNum(goldGramsToAdd, 4)} g` : undefined}
-              total={`${fmtNum(hasValidGold ? goldNewTotalGrams : goldCurrentTotalGrams, 4)} g`}
-              totalSub={`≈ ${fmtNum((hasValidGold ? goldNewTotalGrams : goldCurrentTotalGrams) / GRAMS_PER_BAHT_GOLD, 4)} gold baht`}
-              warning={hasValidGold ? gapWarning(goldImpliedPricePerGram * GRAMS_PER_BAHT_GOLD, marketPrice ? marketPrice * GRAMS_PER_BAHT_GOLD : null, '/ gold baht', goldInputMode === 'grams' || goldInputMode === 'baht' ? 'weight' : 'price') : undefined}
-              details={[
-                { label: 'Price this buy', value: hasValidGold ? `${thb(goldImpliedPricePerGram * GRAMS_PER_BAHT_GOLD)} / gold baht` : '—' },
-                { label: 'Average cost', value: hasValidGold ? `${thb(goldNewAvgCostThb * GRAMS_PER_BAHT_GOLD)} / gold baht` : goldCurrentTotalGrams > 0 ? `${thb((goldCurrentTotalThb / goldCurrentTotalGrams) * GRAMS_PER_BAHT_GOLD)} / gold baht` : '—' },
-                { label: 'Total put in', value: thb(hasValidGold ? goldNewTotalThbInvested : goldCurrentTotalThb) },
-              ]}
-            />
+            {showMore && (
+              <BuyPreview
+                paid={thb(amountThbNum)}
+                got={hasValidGold ? `${fmtNum(goldGramsToAdd, 4)} g` : undefined}
+                total={`${fmtNum(hasValidGold ? goldNewTotalGrams : goldCurrentTotalGrams, 4)} g`}
+                totalSub={`≈ ${fmtNum((hasValidGold ? goldNewTotalGrams : goldCurrentTotalGrams) / GRAMS_PER_BAHT_GOLD, 4)} gold baht`}
+                warning={warning}
+                details={[
+                  { label: 'Price this buy', value: hasValidGold ? `${thb(goldImpliedPricePerGram * GRAMS_PER_BAHT_GOLD)} / gold baht` : '—' },
+                  { label: 'Average cost', value: hasValidGold ? `${thb(goldNewAvgCostThb * GRAMS_PER_BAHT_GOLD)} / gold baht` : goldCurrentTotalGrams > 0 ? `${thb((goldCurrentTotalThb / goldCurrentTotalGrams) * GRAMS_PER_BAHT_GOLD)} / gold baht` : '—' },
+                  { label: 'Total put in', value: thb(hasValidGold ? goldNewTotalThbInvested : goldCurrentTotalThb) },
+                ]}
+              />
+            )}
           </div>
         )}
 
         {/* Where the money came from: that account's balance goes down (Undo puts it back) */}
-        <div className="border-t border-line pt-4">
+        {(showMore || payFromMissing) && (
+        <div className={showMore ? 'border-t border-line pt-4' : undefined}>
           <SelectField
             label="Pay from account"
             value={payFromId}
@@ -962,7 +1027,7 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 .map((a) => ({ value: a.id, label: `${a.name} (฿${a.balance.toLocaleString(undefined, { maximumFractionDigits: 2 })})` })),
             ]}
           />
-          {payFromGone && !payFromId && (
+          {payFromMissing && (
             <p className="mt-1.5 text-xs font-semibold text-loss-ink">Usually paid from {payFromGone}, which was deleted. Pick another account or leave it not set.</p>
           )}
           <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
@@ -973,6 +1038,23 @@ export function ConfirmDcaBuyForm({ open, plan, date, onClose }: Props) {
                 : 'Shows in Spend as invested, with no account. No balance changes.'}
           </p>
         </div>
+        )}
+
+        {!showMore && warning && <BuyWarning>{warning}</BuyWarning>}
+        {!depositGone && (
+          <div>
+            {!showMore && <p className="text-xs text-ink-muted">{summary}</p>}
+            <button
+              type="button"
+              onClick={() => setShowMore((v) => !v)}
+              aria-expanded={showMore}
+              className="-mb-2 flex min-h-11 cursor-pointer items-center gap-1 text-xs font-semibold text-link hover:underline"
+            >
+              {showMore ? 'Show less' : 'View more details'}
+              <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform duration-200 ${showMore ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        )}
       </div>
     </Modal>
   )

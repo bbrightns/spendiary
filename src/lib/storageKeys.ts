@@ -9,6 +9,9 @@ export const STORAGE_KEYS = {
   pnlDisplay: 'spendiary_pnl_display',
   tradesRecentSearches: 'spendiary_trades_recent_searches',
   goldSellUnit: 'spendiary_gold_sell_unit',
+  // How a fund or gold buy was last typed in on Log buy (NAV or units; grams, gold baht or a price)
+  logBuyFundInput: 'spendiary.log_buy_fund_input',
+  logBuyGoldInput: 'spendiary.log_buy_gold_input',
   rebalanceExcludeSafeHaven: 'spendiary_rebalance_exclude_safe_haven',
 
   // Navigation and search history

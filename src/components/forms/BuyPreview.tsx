@@ -37,12 +37,7 @@ export function BuyPreview({ paid, got, total, totalSub, warning, details = [] }
         </Row>
       </dl>
 
-      {warning && (
-        <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-warn-soft px-3 py-2 text-xs font-medium text-warn-ink">
-          <AlertIcon className="mt-px h-3.5 w-3.5 shrink-0" />
-          <span>{warning}</span>
-        </p>
-      )}
+      {warning && <div className="mt-3"><BuyWarning>{warning}</BuyWarning></div>}
 
       {details.length > 0 && (
         <div className="-mb-3 mt-3 border-t border-line">
@@ -68,6 +63,16 @@ export function BuyPreview({ paid, got, total, totalSub, warning, details = [] }
         </div>
       )}
     </div>
+  )
+}
+
+/** "Check the sats?": the typo warning on its own, for a form without the preview */
+export function BuyWarning({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="flex items-start gap-2 rounded-xl bg-warn-soft px-3 py-2 text-xs font-medium text-warn-ink">
+      <AlertIcon className="mt-px h-3.5 w-3.5 shrink-0" />
+      <span>{children}</span>
+    </p>
   )
 }
 
