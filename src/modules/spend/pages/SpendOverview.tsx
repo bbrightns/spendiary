@@ -491,7 +491,7 @@ function BudgetModal({ open, initial, onClose, onSave }: { open: boolean; initia
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ''))}
-            placeholder="20,000"
+            placeholder="Enter baht"
             className="w-full bg-transparent text-base text-ink outline-none tnum placeholder:text-ink-faint"
           />
         </div>

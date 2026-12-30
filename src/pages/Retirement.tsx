@@ -501,7 +501,7 @@ export function Retirement() {
                 hint="In today's money"
                 value={monthlySpend}
                 onChange={setMonthlySpend}
-                placeholder="50,000"
+                placeholder="Enter baht"
               />
               {realSpend && Math.round(realSpend.average / 100) * 100 !== monthlySpend && (
                 <button
@@ -558,7 +558,7 @@ export function Retirement() {
                   label="Retire at age"
                   value={retireAge}
                   onChange={setRetireAge}
-                  placeholder="40"
+                  placeholder="If empty, 40"
                   min={currentAge + 1}
                   max={100}
                 />
@@ -566,7 +566,7 @@ export function Retirement() {
                   label="Plan to have money until age"
                   value={planUntilAge}
                   onChange={setPlanUntilAge}
-                  placeholder="85"
+                  placeholder="If empty, 85"
                   min={Number(retireAge) + 1}
                   max={120}
                 />
@@ -577,14 +577,14 @@ export function Retirement() {
                   prefix="฿"
                   value={monthlyInvestField}
                   onChange={setMonthlyInvestField}
-                  placeholder={dcaMonthly > 0 ? String(dcaMonthly) : '0'}
+                  placeholder={dcaMonthly > 0 ? `≈ ${Math.round(dcaMonthly).toLocaleString()}` : 'Enter baht'}
                 />
                 <NumberField
                   label="Increase investing each year by"
                   suffix="%"
                   value={annualSavingsGrowth}
                   onChange={setAnnualSavingsGrowth}
-                  placeholder="0"
+                  placeholder="Optional"
                   min={0}
                 />
               </div>
@@ -594,7 +594,7 @@ export function Retirement() {
                   suffix="%"
                   value={expectedReturn}
                   onChange={setExpectedReturn}
-                  placeholder="8"
+                  placeholder="If empty, 8"
                   min={0}
                 />
                 <NumberField
@@ -602,7 +602,7 @@ export function Retirement() {
                   suffix="%"
                   value={inflationRate}
                   onChange={setInflationRate}
-                  placeholder="3"
+                  placeholder="If empty, 3"
                   min={0}
                 />
               </div>

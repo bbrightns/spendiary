@@ -127,7 +127,7 @@ export function MatchStatementSheet() {
     >
       {bill && (
         <div className="space-y-5">
-          <NumberField label="Total on the bank's bill" value={bank} onChange={(v) => { setBank(String(v)); setPicked(null) }} prefix="฿" placeholder="0.00" decimals={2} autoFocus />
+          <NumberField label="Total on the bank's bill" value={bank} onChange={(v) => { setBank(String(v)); setPicked(null) }} prefix="฿" placeholder="Enter baht" decimals={2} autoFocus />
 
           <div className="rounded-2xl bg-surface-muted/70 p-4 text-sm">
             <div className="flex justify-between gap-3 py-0.5">

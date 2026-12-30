@@ -465,12 +465,12 @@ export function QuickAddSheet() {
                   ref={amountRef}
                   inputMode="decimal"
                   autoComplete="off"
-                  placeholder="0"
+                  placeholder="Enter amount"
                   value={amount}
                   onChange={(e) => setAmount(cleanAmountInput(e.target.value))}
                   aria-describedby={isSum ? 'quick-add-sum' : undefined}
-                  className={`min-w-0 max-w-[20ch] bg-transparent text-center font-display ${amountSize(amount.length)} font-extrabold tracking-tight tnum outline-none placeholder:text-ink-faint/50 ${AMOUNT_COLOR[type]}`}
-                  style={{ width: `min(${Math.max(2, amount.length + 1)}ch, 100%)` }}
+                  className={`min-w-0 max-w-[20ch] bg-transparent text-center font-display ${amountSize(amount.length)} font-extrabold tracking-tight tnum outline-none placeholder:text-2xl placeholder:font-bold placeholder:tracking-normal placeholder:text-ink-faint ${AMOUNT_COLOR[type]}`}
+                  style={{ width: `min(${amount ? Math.max(2, amount.length + 1) : 5}ch, 100%)` }}
                 />
               </div>
             </label>
@@ -639,14 +639,14 @@ export function QuickAddSheet() {
                   prefix="$"
                   value={usdIn}
                   onChange={setUsdIn}
-                  placeholder={exchange && exchange.derived === 'usd' ? `≈ ${exchange.usd.toFixed(2)}` : '0.00'}
+                  placeholder={exchange && exchange.derived === 'usd' ? `≈ ${exchange.usd.toFixed(2)}` : 'Enter USD'}
                   step={0.01}
                 />
                 <NumberField
                   label="Rate (THB per USD)"
                   value={fxRate}
                   onChange={setFxRate}
-                  placeholder={exchange && exchange.derived === 'rate' ? `≈ ${exchange.rate.toFixed(4)}` : liveFx > 0 ? liveFx.toFixed(2) : '0.00'}
+                  placeholder={exchange && exchange.derived === 'rate' ? `≈ ${exchange.rate.toFixed(4)}` : liveFx > 0 ? `≈ ${liveFx.toFixed(2)}` : 'Enter rate'}
                   step={0.0001}
                 />
               </div>
