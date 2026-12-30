@@ -62,7 +62,7 @@ const SYNC_PROBLEM_COPY = {
   conflict: {
     title: 'Changed on another device',
     description:
-      "Your data was saved from another tab or device after this one opened. We didn't save here, so nothing was overwritten. Load the latest version, then redo your last change.",
+      "Your data was saved from another tab or device after this one opened, and this device has changes that aren't saved. Load the latest version and drop the changes here, or keep this device's version and replace what the other one saved.",
     action: 'Load latest',
   },
   outdated: {
@@ -80,7 +80,7 @@ const SYNC_PROBLEM_COPY = {
 }
 
 /** Shown when saving is paused (failed or stalled load, or newer data saved elsewhere), so the cloud data stays untouched. */
-function SyncProblemScreen({ kind, onRetry }: { kind: keyof typeof SYNC_PROBLEM_COPY; onRetry: () => void }) {
+function SyncProblemScreen({ kind, onRetry, onKeepMine }: { kind: keyof typeof SYNC_PROBLEM_COPY; onRetry: () => void; onKeepMine?: () => void }) {
   const copy = SYNC_PROBLEM_COPY[kind]
   return (
     <Card className="mx-auto mt-6 max-w-md animate-rise">
@@ -94,7 +94,12 @@ function SyncProblemScreen({ kind, onRetry }: { kind: keyof typeof SYNC_PROBLEM_
         }
         title={copy.title}
         description={copy.description}
-        action={<Button onClick={onRetry}>{copy.action}</Button>}
+        action={
+          <div className="flex flex-col items-center gap-2">
+            <Button onClick={onRetry}>{copy.action}</Button>
+            {onKeepMine && <Button variant="ghost" onClick={onKeepMine}>Keep this device's version</Button>}
+          </div>
+        }
       />
     </Card>
   )
@@ -123,7 +128,7 @@ function SpendSettingsRedirect() {
 
 // Signed in or not: the landing page, or the app and its pages
 function AppContent() {
-  const { user, dataReady, loadError, syncConflict, needsRefresh, retryLoad } = useData()
+  const { user, dataReady, loadError, syncConflict, needsRefresh, retryLoad, resolveConflict, dataVersion } = useData()
   const { pathname } = useLocation()
 
   // Safety net: if the load stalls (silent network), offer a retry after a while instead of a skeleton forever.
@@ -156,8 +161,10 @@ function AppContent() {
       {/* Hold back the pages until the first load finishes, so users never see fake empty states */}
       {needsRefresh ? (
         <SyncProblemScreen kind="outdated" onRetry={() => window.location.reload()} />
-      ) : loadError || syncConflict ? (
-        <SyncProblemScreen kind={loadError ? 'loadError' : 'conflict'} onRetry={retryLoad} />
+      ) : loadError ? (
+        <SyncProblemScreen kind="loadError" onRetry={retryLoad} />
+      ) : syncConflict ? (
+        <SyncProblemScreen kind="conflict" onRetry={() => resolveConflict('cloud')} onKeepMine={() => resolveConflict('mine')} />
       ) : !dataReady ? (
         loadTimedOut ? <SyncProblemScreen kind="slow" onRetry={retrySlowLoad} /> : <PageLoadingFallback />
       ) : (
@@ -179,7 +186,7 @@ function AppContent() {
           <Route path="/cashflow/dca" element={<DcaPlanner />} />
           <Route path="/cashflow/dividends" element={<Dividends />} />
           <Route path="/cashflow/debts" element={<LoansRedirect />} />
-          <Route path="/retirement" element={<Retirement />} />
+          <Route path="/retirement" element={<Retirement key={dataVersion} />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/:section" element={<Settings />} />
           <Route path="/logs" element={<HoldingLogs />} />

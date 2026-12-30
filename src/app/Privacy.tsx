@@ -58,6 +58,10 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-2 pl-5">
         <li>
+          A change that isn't saved yet is also kept in this browser, so a refresh can't lose it. It is removed once saved, or
+          when you sign out.
+        </li>
+        <li>
           Delete everything yourself in Settings → Data and backup → Reset everything. This removes your data from Supabase
           and signs you out, and it can't be undone. To keep a copy, press Export on the same page first.
         </li>

@@ -9,7 +9,7 @@ import { syncCategories } from '../modules/spend/categories'
 import { emptyData, migrate, newId } from './migrate'
 import type { DcaPayment } from './dataHelpers'
 import { useAuth } from './useAuth'
-import { useCloudSync, type SyncStatus } from './useCloudSync'
+import { useCloudSync, type SyncStatus, type UnsavedChanges } from './useCloudSync'
 import * as cashActions from './actions/cash'
 import * as liabilityActions from './actions/liabilities'
 import * as holdingActions from './actions/holdings'
@@ -50,8 +50,16 @@ export interface DataContextValue {
   syncConflict: boolean
   /** The cloud data was saved by a newer version of the app: saving is off until this page is refreshed */
   needsRefresh: boolean
-  /** Try the cloud load again after a failure, or load the latest data after a conflict */
+  /** Try the cloud load again after a failure */
   retryLoad: () => void
+  /** After a conflict: keep this device's unsaved version, or load the one in the cloud */
+  resolveConflict: (keep: 'mine' | 'cloud') => void
+  /** Goes up when another device's data replaced the data under an open page: a key for pages that copy it into their own state */
+  dataVersion: number
+  /** The user's changes that aren't in the cloud yet; null when everything is saved */
+  unsaved: UnsavedChanges | null
+  /** Try saving them right now */
+  saveNow: () => void
   user: User | null
   loginWithGoogle: () => void
   /** Emails a one-time sign-in code to an existing account; true when sent */
@@ -239,7 +247,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const { user, setUser, authError, setAuthError, loginWithGoogle, sendEmailCode, verifyEmailCode } = useAuth()
   const {
     syncStatus, setSyncStatus, dataReady, loadError, syncConflict, needsRefresh, lastSyncedAt, updateLastSynced,
-    retryLoad, pushNow, syncReady, lastSynced,
+    retryLoad, resolveConflict, dataVersion, unsaved, saveNow, flushSaves, pushNow, syncReady, lastSynced,
   } = useCloudSync(user, data, setDataState)
 
   // Card installments post themselves on each statement day (modules/spend/cardInstallments.ts).
@@ -288,6 +296,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     if (user?.id !== 'test-user-local') {
+      await flushSaves()
       await supabase.auth.signOut()
     }
     localStorage.removeItem(STORAGE_KEYS.lastUserId)
@@ -382,6 +391,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       syncConflict,
       needsRefresh,
       retryLoad,
+      resolveConflict,
+      dataVersion,
+      unsaved,
+      saveNow,
       lastSyncedAt,
       user,
       loginWithGoogle,
@@ -523,7 +536,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }),
     // The auth and sync actions are rebuilt every render but only read user (listed), refs and setters
     // eslint-disable-next-line react-hooks/exhaustive-deps -- listing them would rebuild the context value and re-render every consumer on every render
-    [data, syncStatus, dataReady, loadError, syncConflict, needsRefresh, lastSyncedAt, user, authError, usdThb, usdThbAsOf],
+    [data, syncStatus, dataReady, loadError, syncConflict, needsRefresh, dataVersion, unsaved, lastSyncedAt, user, authError, usdThb, usdThbAsOf],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

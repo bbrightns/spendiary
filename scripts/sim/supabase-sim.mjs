@@ -24,7 +24,7 @@ export class SupabaseSim {
     /** Every write that reached the "server": { method, committed, payload } */
     this.writes = []
     this.reads = 0
-    /** What to do with the next writes, first in first out: 'fail' (never arrives), 'lost' (saved, answer lost), 'ok' */
+    /** What to do with the next writes, first in first out: 'fail' (never arrives), 'hang' (no answer at all), 'lost' (saved, answer lost), 'ok' */
     this.plan = []
     /** Milliseconds each write waits before it is handled */
     this.delay = 0
@@ -69,6 +69,10 @@ export class SupabaseSim {
     if (this.delay) await new Promise((r) => setTimeout(r, this.delay))
     const step = this.plan.shift() ?? 'ok'
     const body = req.postDataJSON()
+    if (step === 'hang') {
+      this.writes.push({ method, committed: false, payload: body.payload })
+      return // never answered
+    }
     if (step === 'fail') {
       this.writes.push({ method, committed: false, payload: body.payload })
       return route.abort('internetdisconnected')

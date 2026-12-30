@@ -1,6 +1,6 @@
 /**
- * Every localStorage key the app uses, in one place. Only per-device settings and caches live
- * here; the user's data is in Supabase. The values are what older builds saved under, so
+ * Every localStorage key the app uses, in one place. Only per-device settings, caches and changes
+ * still waiting to be saved live here; the user's data is in Supabase. The values are what older builds saved under, so
  * never change one without migrating the old key.
  */
 export const STORAGE_KEYS = {
@@ -32,6 +32,8 @@ export const STORAGE_KEYS = {
   lastUserId: 'spendiary.last_user_id',
   lastSyncedTime: 'spendiary.last_synced_time',
   testData: 'spendiary.test_data',
+  // Changes the cloud hasn't confirmed yet (store/outbox.ts); removed once saved
+  outbox: 'spendiary.outbox',
 
   // The day the logging-streak popup last showed. No longer written (the popup now shows only on sticker days); kept so sign-out still clears it
   streakShownOn: 'spendiary.streak_shown_on',
@@ -40,13 +42,14 @@ export const STORAGE_KEYS = {
   todayDcaHintSeen: 'spendiary.hint_today_dca_seen',
 } as const
 
-/** Kept on the device but written from one person's data: what they searched for and which items they opened */
+/** Kept on the device but written from one person's data: searches, items they opened, changes not saved yet */
 const PERSONAL_KEYS = [
   STORAGE_KEYS.spendRecentSearches,
   STORAGE_KEYS.tradesRecentSearches,
   STORAGE_KEYS.paletteRecent,
   STORAGE_KEYS.paletteUsage,
   STORAGE_KEYS.streakShownOn,
+  STORAGE_KEYS.outbox,
 ]
 
 /**

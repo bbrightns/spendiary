@@ -178,9 +178,11 @@ flowchart LR
 - **One row per user** in `public.user_data`: `id` (auth id), `payload` (all app data as JSON) and `updated_at`.
 - **Row Level Security** limits every policy to `id = auth.uid()`. See `supabase/sql/user_data_rls.sql`.
 - **Loading** (`src/store/remoteLoad.ts`, `useCloudSync.ts`) ends as *loaded*, *empty* or *failed*. Saving only turns on after a confirmed load, so a failed load can never overwrite the cloud row. Until data is loaded, pages and Quick add stay closed.
-- **Saving** (`src/store/remoteSave.ts`) uses an optimistic lock on `updated_at`. If another tab or device saved first, nothing is written and the app shows *"Changed on another device"*.
+- **Saving** (`src/store/remoteSave.ts`) uses an optimistic lock on `updated_at`. If another tab or device saved first, nothing is written and the app shows *"Changed on another device"*, where you choose which version to keep. A failed save is retried by itself, and a notice shows on every page until it is through.
+- **Unsaved changes** (`src/store/outbox.ts`) are also kept in `localStorage` until the cloud confirms them, so a refresh or an expired sign-in can't lose them. The next load saves them if the cloud hasn't changed since, and asks if it has. Signing out removes them.
+- **Coming back to a tab** with nothing unsaved loads what another device saved meanwhile.
 - **Migration**: old saved data is upgraded on load (`src/store/migrate.ts`, `src/modules/spend/migrate.ts`).
-- **`localStorage`** only holds per-device things: theme, view preferences, last sync time, the last USD/THB rate and price caches.
+- **`localStorage`** only holds per-device things: theme, view preferences, last sync time, the last USD/THB rate, price caches and changes still waiting to be saved.
 
 ## Project map
 
