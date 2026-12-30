@@ -3,6 +3,7 @@ import { Modal } from '../../components/ui/Modal'
 import { FormActions } from '../../components/forms/FormActions'
 import { useToast } from '../../store/ToastContext'
 import { localDateStr, localTimeStr, thb, thbSigned } from '../../lib/format'
+import { useReducedMotion } from '../../lib/useReducedMotion'
 import { getCategory } from './categories'
 import { cardPaidDetail } from './billPaid'
 import { NOT_TRACKED, PayMethodPicker } from './PayMethodPicker'
@@ -12,6 +13,7 @@ import { TONES } from './tones'
 import { SHEET_EVENTS, openMatchStatement } from './sheetEvents'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { Button } from '../../components/ui/Button'
+import { ChevronDownIcon } from '../../components/icons'
 
 const OPEN_EVENT = SHEET_EVENTS.payBill
 
@@ -27,12 +29,18 @@ const nextDay = (iso: string) => {
 export function PayBillSheet() {
   const { bills, methods, settings, addTransaction, removeTransaction, setBillStatement } = useSpend()
   const { showToast } = useToast()
+  const reducedMotion = useReducedMotion()
   const [cardId, setCardId] = useState<string | null>(null)
   // full: the closed statement · all: everything owed now, this cycle included (paying early)
-  const [mode, setMode] = useState<'full' | 'all' | 'min' | 'custom'>('full')
+  const [pickedMode, setMode] = useState<'full' | 'all' | 'min' | 'custom'>('full')
   const [custom, setCustom] = useState('')
   const [fromId, setFromId] = useState('')
   const [showAll, setShowAll] = useState(false)
+  // A billed statement is checked first, then paid; with nothing billed there's only the pay step
+  const [step, setStep] = useState<'review' | 'pay'>('review')
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const nearRef = useRef<HTMLDivElement>(null)
+  const payShownAt = useRef(0)
 
   const wallets = useMemo(() => methods.filter((m) => m.kind === 'cash'), [methods])
   const stateRef = useRef({ wallets, settings, bills })
@@ -49,6 +57,7 @@ export function PayBillSheet() {
       setMode((bs.find((b) => b.card.id === id)?.amountDue ?? 0) > 0 ? 'full' : 'all')
       setCustom('')
       setShowAll(false)
+      setStep('review')
       setCardId(id)
     }
     window.addEventListener(OPEN_EVENT, onOpen)
@@ -61,15 +70,38 @@ export function PayBillSheet() {
   const minimum = bill ? minimumPayment(bill.amountDue, bill.card.minPaymentPercent) : 0
   const owed = bill ? Math.max(0, Math.round(bill.card.balance * 100) / 100) : 0
   const due = bill?.amountDue ?? 0
+  const reviewing = due > 0 && step === 'review'
+  // Moving every charge to the next bill leaves no bill to pay: fall back to what's owed
+  const mode = due <= 0 && (pickedMode === 'full' || pickedMode === 'min') ? 'all' : pickedMode
   // The cycle still open: from the day after the last statement up to the next statement day
   const next = bill ? cardCycle(bill.card).nextStatement : ''
   const amount = mode === 'full' ? due : mode === 'all' ? owed : mode === 'min' ? minimum : customNum
   // No wallet = paid outside the app: only the card's balance goes down
   const outside = fromId === NOT_TRACKED
+  const walletName = outside ? undefined : wallets.find((w) => w.id === fromId)?.name
   const canPay = !!bill && Number.isFinite(amount) && amount > 0
 
+  // The second tap of a double tap on Next lands on Pay, or on the backdrop as the shorter step
+  // shrinks the dialog: it must neither pay nor close
+  const justSwitched = () => Date.now() - payShownAt.current < 500
+  const dismiss = () => {
+    if (!justSwitched()) close()
+  }
+
+  const goTo = (to: 'review' | 'pay') => {
+    if (to === 'pay') payShownAt.current = Date.now()
+    setStep(to)
+    // The tapped button is gone after the switch: start the new step at its top, focus included
+    requestAnimationFrame(() => {
+      const body = bodyRef.current
+      if (!body) return
+      if (body.parentElement) body.parentElement.scrollTop = 0
+      body.focus({ preventScroll: true })
+    })
+  }
+
   const pay = () => {
-    if (!bill || !canPay) return
+    if (!bill || !canPay || justSwitched()) return
     const paid = Math.round(amount * 100) / 100
     const txn = addTransaction({
       type: 'transfer',
@@ -93,7 +125,7 @@ export function PayBillSheet() {
           due,
           owed,
           dueDate: bill.dueDate,
-          accountName: outside ? undefined : wallets.find((w) => w.id === fromId)?.name,
+          accountName: walletName,
         }),
       },
     )
@@ -105,6 +137,7 @@ export function PayBillSheet() {
   const items = bill ? (showAll ? bill.items : bill.items.slice(0, 5)) : []
   // Late posts matter while the last bill is still open: before it's due, or unpaid (overdue included)
   const near = bill && (bill.daysToDue >= 0 || due > 0) ? bill.nearCutoff : []
+  const showDetails = reviewing || due <= 0
   // Any closed statement can be checked against the bank's, even after it's been paid
   const canMatch = !!bill && (due > 0 || bill.items.length > 0)
   const match = () => {
@@ -116,7 +149,7 @@ export function PayBillSheet() {
   return (
     <Modal
       open={!!bill}
-      onClose={close}
+      onClose={dismiss}
       title={bill ? `Pay ${bill.card.name}` : 'Pay bill'}
       description={
         bill
@@ -128,19 +161,37 @@ export function PayBillSheet() {
       size="md"
       footer={
         // Nothing owed: the body says so, and the close button is enough
-        bill && owed > 0 ? (
-          <FormActions
-            editing={false}
-            canSave={canPay}
-            onSave={pay}
-            submitLabel={`${outside ? 'Mark' : 'Pay'} ${thb(amount > 0 ? amount : 0, true)}${outside ? ' as paid' : ''}`}
-            hint="Enter an amount"
-          />
-        ) : undefined
+        !bill || owed <= 0 ? undefined : reviewing ? (
+          <Button data-modal-submit className="w-full" onClick={() => goTo('pay')}>
+            Next
+          </Button>
+        ) : (
+          <div className="flex items-center gap-3">
+            {due > 0 && (
+              <Button variant="secondary" onClick={() => goTo('review')}>
+                Back
+              </Button>
+            )}
+            <div className="min-w-0 flex-1">
+              <FormActions
+                editing={false}
+                canSave={canPay}
+                onSave={pay}
+                submitLabel={
+                  <span className="truncate">
+                    {outside ? 'Mark' : 'Pay'} {thb(amount > 0 ? amount : 0, true)}
+                    {outside ? ' as paid' : walletName ? ` from ${walletName}` : ''}
+                  </span>
+                }
+                hint="Enter an amount"
+              />
+            </div>
+          </div>
+        )
       }
     >
       {bill && (
-        <div className="space-y-5">
+        <div ref={bodyRef} tabIndex={-1} className="space-y-5 outline-none">
           {/* Amount due */}
           <div className="text-center">
             <p className="text-xs font-medium text-ink-muted">{due > 0 ? 'Amount due' : owed > 0 ? 'Owed so far' : 'Nothing owed'}</p>
@@ -152,8 +203,22 @@ export function PayBillSheet() {
             )}
           </div>
 
+          {/* The card itself is further down: say it's there, since moving a charge changes the amount above */}
+          {showDetails && near.length > 0 && (
+            <button
+              type="button"
+              onClick={() => nearRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl bg-warn-soft px-4 py-2.5 text-left text-sm font-semibold text-warn-ink cursor-pointer"
+            >
+              <span>
+                {near.length} {near.length === 1 ? 'charge' : 'charges'} may post next bill
+              </span>
+              <ChevronDownIcon className="h-4 w-4 shrink-0" />
+            </button>
+          )}
+
           {/* How it adds up */}
-          {due > 0 && (
+          {reviewing && (
             <div className="rounded-2xl bg-surface-muted/70 p-4 text-sm">
               <div className="flex justify-between gap-3 py-0.5">
                 <span className="text-ink-muted">
@@ -195,15 +260,15 @@ export function PayBillSheet() {
             </div>
           )}
 
-          {canMatch && (
+          {showDetails && canMatch && (
             <Button variant="secondary" size="sm" className="-mt-2 w-full" onClick={match}>
               Match with bank statement
             </Button>
           )}
 
           {/* Charges made just before the cut-off: the bank may bill them on the next statement */}
-          {near.length > 0 && (
-            <div className="rounded-2xl border border-line p-4">
+          {showDetails && near.length > 0 && (
+            <div ref={nearRef} className="rounded-2xl border border-line p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-bold text-ink">Near the cut-off</p>
                 <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-bold text-warn-ink">May post next bill</span>
@@ -244,7 +309,7 @@ export function PayBillSheet() {
           )}
 
           {/* Statement items */}
-          {due > 0 && bill.items.length > 0 && (
+          {reviewing && bill.items.length > 0 && (
             <div>
               <p className="mb-1 text-sm font-semibold text-ink-soft">On this statement</p>
               <ul className="divide-y divide-line">
@@ -276,7 +341,7 @@ export function PayBillSheet() {
             </div>
           )}
 
-          {owed > 0 && (
+          {owed > 0 && !reviewing && (
             <>
               {/* How much */}
               <div>
