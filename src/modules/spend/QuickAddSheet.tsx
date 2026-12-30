@@ -465,12 +465,11 @@ export function QuickAddSheet() {
                   ref={amountRef}
                   inputMode="decimal"
                   autoComplete="off"
-                  placeholder="Enter amount"
                   value={amount}
                   onChange={(e) => setAmount(cleanAmountInput(e.target.value))}
                   aria-describedby={isSum ? 'quick-add-sum' : undefined}
-                  className={`min-w-0 max-w-[20ch] bg-transparent text-center font-display ${amountSize(amount.length)} font-extrabold tracking-tight tnum outline-none placeholder:text-2xl placeholder:font-bold placeholder:tracking-normal placeholder:text-ink-faint ${AMOUNT_COLOR[type]}`}
-                  style={{ width: `min(${amount ? Math.max(2, amount.length + 1) : 5}ch, 100%)` }}
+                  className={`min-w-0 max-w-[20ch] bg-transparent text-center font-display ${amountSize(amount.length)} font-extrabold tracking-tight tnum outline-none ${AMOUNT_COLOR[type]}`}
+                  style={{ width: `min(${Math.max(2, amount.length + 1)}ch, 100%)` }}
                 />
               </div>
             </label>

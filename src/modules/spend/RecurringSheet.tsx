@@ -206,13 +206,12 @@ export function RecurringSheet({ open, rec, onClose }: { open: boolean; rec?: Sp
             <input
               inputMode="decimal"
               autoComplete="off"
-              placeholder="Enter amount"
               value={form.amount}
               onChange={(e) => set('amount', e.target.value.replace(/[^\d.,]/g, ''))}
-              className={`w-full max-w-[14ch] bg-transparent text-center font-display text-5xl font-extrabold tracking-tight tnum outline-none placeholder:text-2xl placeholder:font-bold placeholder:tracking-normal placeholder:text-ink-faint ${
+              className={`w-full max-w-[14ch] bg-transparent text-center font-display text-5xl font-extrabold tracking-tight tnum outline-none ${
                 form.type === 'income' ? 'text-gain-ink' : transfer ? 'text-brand-ink' : 'text-ink'
               }`}
-              style={{ width: `${form.amount ? Math.max(2, form.amount.length + 1) : 5}ch` }}
+              style={{ width: `${Math.max(2, form.amount.length + 1)}ch` }}
             />
           </div>
           <span className="mt-0.5 block text-xs text-ink-muted">Usual amount; you can change it each time</span>
