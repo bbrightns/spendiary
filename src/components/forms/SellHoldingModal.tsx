@@ -608,7 +608,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                   : undefined
               }
               onChange={(val) => setSatoshi(val === '' ? '' : Number(val))}
-              placeholder="e.g. 500000"
+              placeholder="Enter sats"
             />
             <div className="space-y-1.5">
               <NumberField
@@ -617,7 +617,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                 value={btcThbProceeds}
                 error={showErrors && (btcThbProceeds === '' || Number(btcThbProceeds) <= 0) ? 'Required' : undefined}
                 onChange={(val) => setBtcThbProceeds(val === '' ? '' : Number(val))}
-                placeholder={estBtcProceeds > 0 ? `e.g. ${estBtcProceeds.toLocaleString()}` : '0'}
+                placeholder={estBtcProceeds > 0 ? `Estimated ฿${estBtcProceeds.toLocaleString()}` : 'Enter baht'}
               />
               {estBtcProceeds > 0 && (
                 <div className="flex items-center justify-between text-xs px-1 text-ink-muted">
@@ -687,7 +687,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                   }
                 }}
                 step={0.0001}
-                placeholder="e.g. 15.244"
+                placeholder="Enter grams"
               />
             ) : (
               <NumberField
@@ -706,7 +706,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                   }
                 }}
                 step={0.0001}
-                placeholder="e.g. 1.0"
+                placeholder="Enter gold baht"
               />
             )}
             <div className="space-y-1.5">
@@ -716,7 +716,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                 value={goldThbProceeds}
                 error={showErrors && (goldThbProceeds === '' || Number(goldThbProceeds) <= 0) ? 'Required' : undefined}
                 onChange={(val) => setGoldThbProceeds(val === '' ? '' : Number(val))}
-                placeholder={estGoldProceeds > 0 ? `e.g. ${estGoldProceeds.toLocaleString()}` : '0'}
+                placeholder={estGoldProceeds > 0 ? `Estimated ฿${estGoldProceeds.toLocaleString()}` : 'Enter baht'}
               />
               {estGoldProceeds > 0 && (
                 <div className="flex items-center justify-between text-xs px-1 text-ink-muted">
@@ -744,7 +744,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                   : undefined
               }
               onChange={(val) => setUnits(val === '' ? '' : Number(val))}
-              placeholder="0"
+              placeholder="Enter units"
               step={0.0001}
             />
             <NumberField
@@ -753,7 +753,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
               value={price}
               error={showErrors && (price === '' || Number(price) <= 0) ? 'Required (> 0)' : undefined}
               onChange={(val) => setPrice(val === '' ? '' : Number(val))}
-              placeholder="0"
+              placeholder="Enter price"
             />
           </div>
         )}
@@ -844,7 +844,7 @@ export function SellHoldingModal({ open, holding, onClose, onSwitchToBuy, locked
                           setCustomProceeds(Number(grossProceedsThb.toFixed(2)))
                         }
                       }}
-                      placeholder="0.00"
+                      placeholder="Enter fee"
                       step={0.01}
                     />
                   </div>

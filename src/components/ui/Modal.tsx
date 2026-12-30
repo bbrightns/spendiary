@@ -60,6 +60,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         preferred.focus()
         return
       }
+      // A field with autoFocus already has it: keep it there, so typing and Enter work right away
+      if (document.activeElement instanceof HTMLInputElement && dialogRef.current?.contains(document.activeElement)) return
       const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector)
       if (focusable && focusable.length > 0) {
         focusable[0].focus()
