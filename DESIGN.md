@@ -185,6 +185,7 @@ Rules:
   - `rise` (`.animate-rise`) for content appearing
   - `pop` and `result-card-in` for the result popup
 - **Utilities:** `animate-fade-in` (backdrops, inline errors), `animate-sheet-up` (dialogs and sheets) and `animate-pop-in` (desktop dropdowns and menus), defined in `@theme`.
+- **The streak flame** (`FlameBuddy`, moved by `src/modules/spend/flameMotion.ts`) is the one drawing animated from script. It stops off screen and under `prefers-reduced-motion`, where the still drawing is complete.
 - Only use animation names that exist in `src/index.css`. Class names from other libraries (`animate-in`, `zoom-in-95`, `animate-fadeIn`) do nothing here.
 
 ## 6. Components
@@ -318,6 +319,11 @@ Footer rules:
 - **Header:** every page starts with `PageHeader`: eyebrow, title, optional subtitle, optional action on the right, optional Guide button. Spend Home uses the date as its eyebrow and the greeting as its title.
 - **Layout:** a page is a stack or grid of `Card`s, with the page gutter on each side. No content floats directly on the canvas, apart from the header and banners.
 - **Banners** (offline rate, sync conflict): a full-width `rounded-2xl` row in a semantic soft tint, with a lucide icon and one sentence.
+
+### 6.8b Logging streak
+- **Flame colour = best streak** (`flameTier`): orange, gold (30), magenta (60), blue (100), rainbow (365). Put `data-flame={tier}` on the box and use the `flame` tokens inside it (`bg-flame-soft`, `text-flame-ink`, `stroke-flame`); never pick a tier's colour by hand. It never drops back when a streak ends.
+- **Flame face = today** (`flameMood`): asleep and grey until today is logged or while the streak is paused, awake after, excited with 3 days or fewer to a goal. Never sad.
+- **Stickers** (`Sticker` in `StreakArt.tsx`): the number of days is the hero; outline and rim show the rank (enamel, bronze shield, silver hexagon, gold seal, crystal). Locked ones keep their outline and number, with no padlock. The ladder in `streak.ts` has no last step.
 
 ### 6.9 Navigation
 - **Sidebar (lg and up):** a white rail with `border-r border-line`. At the top is the Spend/Invest switch (each half in its own side accent), then grouped links with an uppercase group label. The active item gets a soft tint of its side colour.
