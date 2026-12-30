@@ -78,8 +78,8 @@ export function Sidebar() {
               <span className="font-display text-lg font-extrabold tracking-tight text-ink leading-none">
                 Spendiary
               </span>
-              <p className="text-xs font-medium text-ink-muted leading-tight mt-0.5">
-                Financial cockpit
+              <p className="text-xs font-medium tnum text-ink-muted leading-tight mt-0.5">
+                Version {__APP_VERSION__}
               </p>
             </div>
           </Link>
