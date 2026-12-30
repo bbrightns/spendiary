@@ -329,7 +329,7 @@ export function PayBillSheet() {
                           setMode('custom')
                           setCustom(e.target.value.replace(/[^\d.,]/g, ''))
                         }}
-                        placeholder="0"
+                        placeholder="Enter baht"
                         aria-label="Other amount"
                         className="ml-1 w-full bg-transparent outline-none tnum placeholder:text-ink-faint"
                       />

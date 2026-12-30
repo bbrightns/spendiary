@@ -189,7 +189,7 @@ export function EditAccountModal({ open, initialAccount, onClose, onSave, onDele
               id="account-balance"
               type="text"
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder="Enter balance"
               value={formatSigned(balance)}
               onChange={(e) => setBalance(e.target.value)}
               className="min-w-0 flex-1 bg-transparent px-2 text-base font-bold tnum text-ink outline-none"
@@ -332,7 +332,7 @@ export function EditAccountModal({ open, initialAccount, onClose, onSave, onDele
                     <input
                       type="text"
                       inputMode="decimal"
-                      placeholder="2.22"
+                      placeholder="Rate"
                       value={interestRate}
                       onChange={(e) => setInterestRate(e.target.value)}
                       className="min-w-0 flex-1 bg-transparent pl-3.5 text-base font-bold tnum text-ink outline-none"

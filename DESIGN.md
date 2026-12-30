@@ -251,7 +251,7 @@ This is the Spend row, drawn by `EntryRow` (`src/components/ui/EntryRow.tsx`) fo
 
 ### 6.5 Inputs (`src/components/ui/Field.tsx`)
 - **Field:** 44px high, `rounded-xl`, `border-line-strong`, filled `bg-surface-muted`. On focus it turns `bg-surface` and the border turns `brand` with a 2px `brand/15` ring.
-- **Number placeholders are words when you record a trade:** "Enter sats", "Enter baht", "Optional". A sample number ("27,645", "0") reads as already filled in. A number is only shown there when leaving the field empty uses it, marked as such ("≈ 3.2").
+- **Number placeholders are words:** "Enter sats", "Enter baht", "Optional". A sample number ("27,645", "0") reads as already filled in. A number only shows there when leaving the field empty uses it, and says so ("≈ 3.2", "If empty, 40").
 - **Native control icons:** date, time and select arrows are lucide `Calendar` / `Clock` / `ChevronDown` drawn by `src/index.css`; search clear buttons and number spinners are hidden there too. Don't add your own chevron to a select.
 - **Label:** above the field, `text-sm font-semibold text-ink-soft`, with a 6px gap. An optional hint sits on the right of the label row.
 - **Every input uses the shared look:** the `TextField` / `NumberField` / `SelectField` components, or `FieldWrap` (the label row) around a plain control styled with `fieldClass` from `src/components/ui/fieldClasses.ts`. Don't copy the class string, and don't give one field a different fill.

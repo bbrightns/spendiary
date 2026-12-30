@@ -198,7 +198,7 @@ export function CardSheet({ open, card, onClose }: CardSheetProps) {
                 maxLength={4}
                 value={form.last4}
                 onChange={(e) => set('last4')(e.target.value.replace(/\D/g, ''))}
-                placeholder="1234"
+                placeholder="Digits"
               />
             </FieldWrap>
           </div>
@@ -230,11 +230,11 @@ export function CardSheet({ open, card, onClose }: CardSheetProps) {
               </FieldWrap>
             ) : (
               <FieldWrap label="Credit limit">
-                <input className={inputClass} inputMode="decimal" value={form.limit} onChange={(e) => set('limit')(digits(e.target.value))} placeholder="100,000" />
+                <input className={inputClass} inputMode="decimal" value={form.limit} onChange={(e) => set('limit')(digits(e.target.value))} placeholder="Enter baht" />
               </FieldWrap>
             )}
             <FieldWrap label="Owed now">
-              <input className={inputClass} inputMode="decimal" value={form.owed} onChange={(e) => set('owed')(digits(e.target.value))} placeholder="0" />
+              <input className={inputClass} inputMode="decimal" value={form.owed} onChange={(e) => set('owed')(digits(e.target.value))} placeholder="Enter baht" />
             </FieldWrap>
           </div>
 
@@ -242,7 +242,7 @@ export function CardSheet({ open, card, onClose }: CardSheetProps) {
           {owedNum > 0 && (
             <div className="rounded-2xl bg-surface-muted p-4">
               <FieldWrap label="Not billed yet" hint="this cycle · ยังไม่ตัดรอบ">
-                <input className={inputClass} inputMode="decimal" value={form.unbilled} onChange={(e) => set('unbilled')(digits(e.target.value))} placeholder="0" />
+                <input className={inputClass} inputMode="decimal" value={form.unbilled} onChange={(e) => set('unbilled')(digits(e.target.value))} placeholder="Enter baht" />
               </FieldWrap>
               {!unbilledOk ? (
                 <p className="mt-2 text-xs font-semibold text-loss-ink">Can't be more than what's owed ({thb(owedNum, true)}).</p>

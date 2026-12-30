@@ -171,7 +171,7 @@ function GoalSheet({ open, goal, onClose }: { open: boolean; goal?: SpendGoal; o
 
         <div className="grid items-end grid-cols-2 gap-3">
           <FieldWrap label="Target">
-            <input className={`${fieldClass} tnum`} inputMode="decimal" value={form.target} onChange={(e) => set('target', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="60,000" />
+            <input className={`${fieldClass} tnum`} inputMode="decimal" value={form.target} onChange={(e) => set('target', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="Enter baht" />
           </FieldWrap>
           <FieldWrap label="By" hint="optional">
             <input className={fieldClass} type="date" min={localDateStr()} value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
@@ -192,7 +192,7 @@ function GoalSheet({ open, goal, onClose }: { open: boolean; goal?: SpendGoal; o
 
         {form.walletId === '' && (
           <FieldWrap label="Saved so far">
-            <input className={`${fieldClass} tnum`} inputMode="decimal" value={form.saved} onChange={(e) => set('saved', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="0" />
+            <input className={`${fieldClass} tnum`} inputMode="decimal" value={form.saved} onChange={(e) => set('saved', e.target.value.replace(/[^\d.,]/g, ''))} placeholder="Enter baht" />
           </FieldWrap>
         )}
 

@@ -47,7 +47,7 @@ function PaymentsInput({ paid, total, onPaid, onTotal }: { paid: string; total: 
         inputMode="numeric"
         value={paid}
         onChange={(e) => onPaid(e.target.value.replace(/\D/g, ''))}
-        placeholder="0"
+        placeholder="Paid"
         aria-label="Payments made so far"
         className="w-full min-w-0 bg-transparent text-base text-ink outline-none tnum placeholder:text-ink-faint"
       />
@@ -56,7 +56,7 @@ function PaymentsInput({ paid, total, onPaid, onTotal }: { paid: string; total: 
         inputMode="numeric"
         value={total}
         onChange={(e) => onTotal(e.target.value.replace(/\D/g, ''))}
-        placeholder="—"
+        placeholder="Total"
         aria-label="Total payments"
         className="w-full min-w-0 bg-transparent text-right text-base font-semibold text-ink outline-none tnum placeholder:text-ink-faint"
       />
@@ -272,14 +272,14 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
 
         <div className="grid items-end grid-cols-2 gap-3">
           <FieldWrap label="Still owed">
-            <input inputMode="decimal" value={form.owed} onChange={(e) => set('owed')(digits(e.target.value))} placeholder="0" className={inputClass} />
+            <input inputMode="decimal" value={form.owed} onChange={(e) => set('owed')(digits(e.target.value))} placeholder="Enter baht" className={inputClass} />
           </FieldWrap>
           <FieldWrap label="Each month" hint={suggested > 0 && !form.monthly ? `≈ ${thb(suggested)}` : undefined}>
             <input
               inputMode="decimal"
               value={form.monthly}
               onChange={(e) => set('monthly')(digits(e.target.value))}
-              placeholder={suggested > 0 ? String(suggested) : '0'}
+              placeholder={suggested > 0 ? `≈ ${suggested.toLocaleString()}` : 'Enter baht'}
               className={inputClass}
             />
           </FieldWrap>
@@ -297,7 +297,7 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
                   inputMode="decimal"
                   value={form.rate}
                   onChange={(e) => set('rate')(digits(e.target.value))}
-                  placeholder="3.75"
+                  placeholder="Enter rate"
                   className="w-full min-w-0 bg-transparent text-base text-ink outline-none tnum placeholder:text-ink-faint"
                 />
                 <span className="shrink-0 text-xs font-semibold text-ink-muted">% / yr</span>
@@ -314,7 +314,7 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
                 inputMode="numeric"
                 value={form.dueDay}
                 onChange={(e) => set('dueDay')(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                placeholder="25"
+                placeholder="Enter day"
                 className={inputClass}
               />
             </FieldWrap>
@@ -371,11 +371,11 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
                 </FieldWrap>
                 {installment ? (
                   <FieldWrap label="Interest" hint="% / yr">
-                    <input inputMode="decimal" value={form.rate} onChange={(e) => set('rate')(digits(e.target.value))} placeholder="0" className={inputClass} />
+                    <input inputMode="decimal" value={form.rate} onChange={(e) => set('rate')(digits(e.target.value))} placeholder="Optional" className={inputClass} />
                   </FieldWrap>
                 ) : (
                   <FieldWrap label="Borrowed">
-                    <input inputMode="decimal" value={form.original} onChange={(e) => set('original')(digits(e.target.value))} placeholder={form.owed || '0'} className={inputClass} />
+                    <input inputMode="decimal" value={form.original} onChange={(e) => set('original')(digits(e.target.value))} placeholder="Same as owed" className={inputClass} />
                   </FieldWrap>
                 )}
               </div>
@@ -386,7 +386,7 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
               )}
               {installment && (
                 <FieldWrap label="Full price">
-                  <input inputMode="decimal" value={form.original} onChange={(e) => set('original')(digits(e.target.value))} placeholder={form.owed || '0'} className={inputClass} />
+                  <input inputMode="decimal" value={form.original} onChange={(e) => set('original')(digits(e.target.value))} placeholder="Same as owed" className={inputClass} />
                 </FieldWrap>
               )}
               <FieldWrap label="Note">
