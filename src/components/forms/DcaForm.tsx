@@ -491,7 +491,7 @@ export function DcaForm({ open, editing, onClose }: Props) {
               value={form.monthlyAmount}
               error={showErrors && (form.monthlyAmount === '' || Number(form.monthlyAmount) <= 0) ? 'Amount is required (> 0)' : undefined}
               onChange={(monthlyAmount) => setForm((f) => ({ ...f, monthlyAmount }))}
-              placeholder="0"
+              placeholder="Enter amount"
             />
             {freq === 'weekly' && (
               <SelectField

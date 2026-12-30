@@ -84,7 +84,7 @@ export function UsdTradeFields(p: Props) {
       value={p.shares}
       onChange={p.onSharesChange}
       error={p.sharesError ?? (p.currency === 'USD' ? required(p.shares) : undefined)}
-      placeholder={t?.sharesEstimated ? `≈ ${t.shares}` : '0'}
+      placeholder={t?.sharesEstimated ? `≈ ${t.shares}` : 'Enter shares'}
       step={0.0001}
       rightElement={p.sharesRightElement}
     />
@@ -96,7 +96,7 @@ export function UsdTradeFields(p: Props) {
       value={p.priceUsd}
       onChange={p.onPriceUsdChange}
       error={required(p.priceUsd)}
-      placeholder="0.00"
+      placeholder="Enter USD"
       step={0.01}
     />
   )
@@ -125,7 +125,7 @@ export function UsdTradeFields(p: Props) {
           value={p.amountThb}
           onChange={p.onAmountThbChange}
           error={required(p.amountThb)}
-          placeholder="0.00"
+          placeholder="Enter USD"
           step={0.01}
         />
       )}
@@ -142,7 +142,7 @@ export function UsdTradeFields(p: Props) {
           prefix="$"
           value={p.feeUsd ?? ''}
           onChange={p.onFeeUsdChange}
-          placeholder="0.00"
+          placeholder="Optional"
           step={0.01}
         />
       )}

@@ -208,7 +208,7 @@ export function MoveLocationModal({ open, holding, fromLocationId, onClose }: Pr
             label={`Amount to move (${unitLabel})`}
             value={amount}
             onChange={setAmount}
-            placeholder={isBtc ? 'e.g. 5,000,000' : isStock ? 'e.g. 10' : 'e.g. 15.244'}
+            placeholder={isBtc ? 'Enter sats' : isStock ? 'Enter shares' : 'Enter grams'}
             step={isBtc ? 1 : isStock ? 0.000001 : 0.0001}
             autoFocus
             error={showErrors || (amountBase > from.qty + eps) ? amountError : undefined}
@@ -233,7 +233,7 @@ export function MoveLocationModal({ open, holding, fromLocationId, onClose }: Pr
           hint="Lost in transit"
           value={fee}
           onChange={setFee}
-          placeholder="0"
+          placeholder="Optional"
           step={isBtc ? 1 : 0.0001}
           error={showErrors ? feeError : undefined}
         />}

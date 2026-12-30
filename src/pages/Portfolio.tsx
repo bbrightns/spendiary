@@ -1256,7 +1256,7 @@ export function Portfolio() {
                 label="Shares"
                 value={locShares}
                 onChange={setLocShares}
-                placeholder="0"
+                placeholder="Enter shares"
                 step={0.000001}
                 error={locErrors && (locShares === '' || Number(locShares) < 0) ? 'Required' : undefined}
               />
@@ -1265,7 +1265,7 @@ export function Portfolio() {
                 label="Satoshi"
                 value={locSatoshi}
                 onChange={setLocSatoshi}
-                placeholder="0"
+                placeholder="Enter sats"
                 step={1}
                 error={locErrors && (locSatoshi === '' || Number(locSatoshi) < 0) ? 'Required' : undefined}
               />
@@ -1281,7 +1281,7 @@ export function Portfolio() {
                     setLocGoldBaht('')
                   }
                 }}
-                placeholder="0.00"
+                placeholder="Enter grams"
                 step={0.0001}
                 error={locErrors && (locGrams === '' || Number(locGrams) < 0) ? 'Required' : undefined}
               />
@@ -1297,7 +1297,7 @@ export function Portfolio() {
                     setLocGrams('')
                   }
                 }}
-                placeholder="0.00"
+                placeholder="Enter gold baht"
                 step={0.0001}
                 error={locErrors && (locGoldBaht === '' || Number(locGoldBaht) < 0) ? 'Required' : undefined}
               />
@@ -1307,7 +1307,7 @@ export function Portfolio() {
               prefix="฿"
               value={locThbSpent}
               onChange={setLocThbSpent}
-              placeholder="0"
+              placeholder="Enter baht"
               error={locErrors && (locThbSpent === '' || Number(locThbSpent) < 0) ? 'Required' : undefined}
             />
             {locEditClass === 'stock' && (
@@ -1317,7 +1317,7 @@ export function Portfolio() {
                 prefix="$"
                 value={locUsdSpent}
                 onChange={setLocUsdSpent}
-                placeholder="0"
+                placeholder="Enter USD"
               />
             )}
           </div>

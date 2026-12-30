@@ -1060,7 +1060,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={satoshi}
                 error={showErrors && (satoshi === '' || Number(satoshi) <= 0) ? 'Required (> 0)' : undefined}
                 onChange={setSatoshi}
-                placeholder="e.g. 500000"
+                placeholder="Enter sats"
                 step={1}
               />
               <NumberField
@@ -1069,7 +1069,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={btcThbSpent}
                 error={showErrors && (btcThbSpent === '' || Number(btcThbSpent) <= 0) ? 'Required (> 0)' : undefined}
                 onChange={setBtcThbSpent}
-                placeholder="0"
+                placeholder="Enter baht"
               />
             </div>
             {sats > 0 && btcSpent > 0 && (
@@ -1102,7 +1102,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={form.units}
                 error={showErrors && form.units === '' ? 'Units are required' : undefined}
                 onChange={(units) => setForm((f) => ({ ...f, units }))}
-                placeholder="0"
+                placeholder="Enter BTC"
                 step={0.00000001}
               />
               {Number(form.units) > 0 && (
@@ -1118,7 +1118,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={form.avgCost}
                 error={showErrors && form.avgCost === '' ? 'Cost is required' : undefined}
                 onChange={(avgCost) => setForm((f) => ({ ...f, avgCost }))}
-                placeholder="0"
+                placeholder="Enter baht"
               />}
               <div>
                 <p className="mb-1.5 text-sm font-medium text-ink-muted">Current price / BTC</p>
@@ -1187,7 +1187,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                       setGoldBaht('')
                     }
                   }}
-                  placeholder="e.g. 15.244"
+                  placeholder="Enter grams"
                   step={0.0001}
                 />
               ) : (
@@ -1203,7 +1203,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                       setGrams('')
                     }
                   }}
-                  placeholder="e.g. 1.0"
+                  placeholder="Enter gold baht"
                   step={0.0001}
                 />
               )}
@@ -1213,7 +1213,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={goldThbSpent}
                 error={showErrors && (goldThbSpent === '' || Number(goldThbSpent) <= 0) ? 'Required (> 0)' : undefined}
                 onChange={setGoldThbSpent}
-                placeholder="0"
+                placeholder="Enter baht"
               />
             </div>
             {goldGrams > 0 && goldSpent > 0 && (
@@ -1253,7 +1253,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={form.units}
                 error={showErrors && form.units === '' ? 'Weight is required' : undefined}
                 onChange={(units) => setForm((f) => ({ ...f, units }))}
-                placeholder="0"
+                placeholder="Enter grams"
                 step={0.0001}
               />
               {Number(form.units) > 0 && (
@@ -1270,7 +1270,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   value={form.avgCost}
                   error={showErrors && form.avgCost === '' ? 'Cost is required' : undefined}
                   onChange={(avgCost) => setForm((f) => ({ ...f, avgCost }))}
-                  placeholder="0"
+                  placeholder="Enter baht"
                 />
                 {Number(form.avgCost) > 0 && (
                   <p className="mt-1 text-xs text-ink-muted">
@@ -1285,7 +1285,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   value={form.price}
                   error={showErrors && form.price === '' ? 'Price is required' : undefined}
                   onChange={(price) => setForm((f) => ({ ...f, price }))}
-                  placeholder="0"
+                  placeholder="Enter baht"
                 />
                 {Number(form.price) > 0 && (
                   <p className="mt-1 text-xs text-ink-muted">
@@ -1365,7 +1365,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                       onChange={handleThbInvestedChange}
                       onBlur={handleThbInvestedBlur}
                       error={showErrors && thbInvestedInput === '' ? 'Total THB Invested is required' : undefined}
-                      placeholder="0.00"
+                      placeholder="Enter baht"
                       step={0.01}
                       allowString
                     />
@@ -1434,7 +1434,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   error={showErrors && form.units === '' ? 'Shares held is required' : undefined}
                   onChange={handleSharesChange}
                   onBlur={handleSharesBlur}
-                  placeholder="0"
+                  placeholder="Enter shares"
                   step={0.0001}
                   allowString
                 />}
@@ -1446,7 +1446,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   error={showErrors && form.avgCost === '' ? 'Average cost is required' : undefined}
                   onChange={handleAvgCostChange}
                   onBlur={handleAvgCostBlur}
-                  placeholder="0"
+                  placeholder="Enter USD"
                   step={0.01}
                   allowString
                 />}
@@ -1502,7 +1502,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                 value={form.units}
                 error={showErrors && form.units === '' && !isRealEstate ? 'Units are required' : undefined}
                 onChange={(units) => setForm((f) => ({ ...f, units }))}
-                placeholder={isRealEstate ? "1" : "0"}
+                placeholder="Enter units"
                 step={isRealEstate ? 1 : form.assetClass === 'crypto' ? 0.00000001 : 0.0001}
               />
               <div className="grid grid-cols-1 gap-3 ">
@@ -1514,7 +1514,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   value={form.avgCost}
                   error={showErrors && form.avgCost === '' ? 'Cost is required' : undefined}
                   onChange={(avgCost) => setForm((f) => ({ ...f, avgCost }))}
-                  placeholder="0"
+                  placeholder="Enter baht"
                 />
                 <NumberField
                   label={isRealEstate ? "Current Valuation (THB)" : form.assetClass === 'crypto' ? "Current Price per Unit (THB)" : "Current price / unit"}
@@ -1522,7 +1522,7 @@ export function HoldingForm({ open, editing, initialPlannedAsset, onClose }: Pro
                   value={form.price}
                   error={showErrors && form.price === '' ? 'Price is required' : undefined}
                   onChange={(price) => setForm((f) => ({ ...f, price }))}
-                  placeholder="0"
+                  placeholder="Enter baht"
                 />
               </div>
             </>

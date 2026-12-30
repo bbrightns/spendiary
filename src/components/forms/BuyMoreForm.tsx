@@ -364,7 +364,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
                     setGoldBaht('')
                   }
                 }}
-                placeholder="e.g. 15.244"
+                placeholder="Enter grams"
                 step={0.0001}
               />
             ) : (
@@ -381,7 +381,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
                     setGoldGrams('')
                   }
                 }}
-                placeholder="e.g. 1.0"
+                placeholder="Enter gold baht"
                 step={0.0001}
               />
             )}
@@ -392,7 +392,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
               value={goldThbSpent}
               error={showErrors && (goldThbSpent === '' || Number(goldThbSpent) <= 0) ? 'Required (> 0)' : undefined}
               onChange={setGoldThbSpent}
-              placeholder="0"
+              placeholder="Enter baht"
             />
           </div>
 
@@ -512,7 +512,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
                 setSatoshi(val)
                 if (isReceived && val !== '' && Number(val) > 0) fillMarketValue(setThbSpent, Number(val) / SATS_PER_BTC)
               }}
-              placeholder="e.g. 500000"
+              placeholder="Enter sats"
               step={1}
             />
             <NumberField
@@ -522,7 +522,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
               value={thbSpent}
               error={showErrors && (thbSpent === '' || Number(thbSpent) <= 0) ? 'Required (> 0)' : undefined}
               onChange={setThbSpent}
-              placeholder="0"
+              placeholder="Enter baht"
             />
           </div>
 
@@ -707,7 +707,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
               value={units}
               error={showErrors && (units === '' || Number(units) <= 0) ? 'Required (> 0)' : undefined}
               onChange={setUnits}
-              placeholder="0"
+              placeholder="Enter units"
               step={0.0001}
             />
             <NumberField
@@ -717,7 +717,7 @@ export function BuyMoreForm({ open, holding, onClose, onSwitchToSell, lockedLoca
               value={price}
               error={showErrors && (price === '' || Number(price) <= 0) ? 'Required (> 0)' : undefined}
               onChange={setPrice}
-              placeholder="0"
+              placeholder="Enter price"
             />
           </div>
         )}
