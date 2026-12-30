@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addNoSpend, addSkipped, bestStreak, catchUpDays, currentStreak, loggedDays, milestoneOn, newStickers, nextMilestone, noSpendOnlyDays, toggleNoSpend } from './streak'
+import { addNoSpend, addSkipped, bestStreak, catchUpDays, currentStreak, earnedDates, flameMood, flameTier, loggedDays, milestoneOn, milestonesUpTo, newStickers, nextMilestone, noSpendOnlyDays, stickerRecord, toggleNoSpend } from './streak'
 
 const tx = (date: string, extra: Record<string, unknown> = {}) => ({ date, ...extra })
 
@@ -50,13 +50,45 @@ describe('milestones', () => {
     expect(milestoneOn(logged, '2026-12-04')).toBeUndefined()
   })
   it('only offers stickers not earned yet', () => {
-    expect(newStickers(10, { d3: '2026-12-01' }).map((m) => m.days)).toEqual([5, 10])
-    expect(newStickers(2)).toEqual([])
+    expect(newStickers(10, { d3: '2026-12-01' }).map((m) => m.days)).toEqual([2, 5, 7, 10])
+    expect(newStickers(1)).toEqual([])
   })
-  it('points to the next sticker', () => {
-    expect(nextMilestone(0)?.days).toBe(3)
-    expect(nextMilestone(20)?.days).toBe(30)
-    expect(nextMilestone(60)).toBeUndefined()
+  it('always has a next sticker', () => {
+    expect(nextMilestone(0).days).toBe(2)
+    expect(nextMilestone(84).days).toBe(100)
+    expect(nextMilestone(365).days).toBe(400)
+    expect(nextMilestone(400).days).toBe(500)
+    expect(nextMilestone(2345).days).toBe(2400)
+  })
+  it('keeps the ids already saved in people’s data', () => {
+    const ids = milestonesUpTo(60).map((m) => m.id)
+    for (const id of ['d3', 'd5', 'd10', 'd15', 'd20', 'd30', 'd60']) expect(ids).toContain(id)
+  })
+  it('dates each sticker by the first run that reached it', () => {
+    const logged = new Set(['2026-11-01', '2026-11-02', '2026-11-03', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(earnedDates(logged, '2026-12-05')).toEqual({ d2: '2026-11-02', d3: '2026-11-03', d5: '2026-12-05' })
+    expect(earnedDates(logged, '2026-12-04').d5).toBeUndefined()
+    expect(earnedDates(new Set(), '2026-12-05')).toEqual({})
+  })
+  it('reads the record back from saved stickers', () => {
+    expect(stickerRecord({ d3: 'x', d60: 'x', d15: 'x' })).toBe(60)
+    expect(stickerRecord({})).toBe(0)
+  })
+})
+
+describe('the flame', () => {
+  it('changes colour with the best streak', () => {
+    expect([0, 29, 30, 60, 99, 100, 364, 365, 900].map(flameTier)).toEqual(['orange', 'orange', 'gold', 'magenta', 'magenta', 'blue', 'blue', 'rainbow', 'rainbow'])
+  })
+  it('sleeps until today is logged, or while the streak is paused', () => {
+    expect(flameMood({ length: 84, today: false })).toBe('asleep')
+    expect(flameMood({ length: 84, today: true })).toBe('awake')
+    expect(flameMood({ length: 1, today: true }, 84)).toBe('asleep')
+  })
+  it('gets excited near a goal, but not over the first few', () => {
+    expect(flameMood({ length: 97, today: true })).toBe('excited')
+    expect(flameMood({ length: 96, today: true })).toBe('awake')
+    expect(flameMood({ length: 1, today: true })).toBe('awake')
   })
 })
 

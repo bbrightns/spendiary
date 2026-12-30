@@ -1,46 +1,33 @@
-import { Crown, Flame, Gem, Heart, Lock, Rocket, Sprout, Star, type LucideIcon } from 'lucide-react'
-import { TONES } from '../../components/tones'
-import { ICON_STROKE } from '../../components/appIcon'
-import type { Milestone, StickerId } from './streak'
-
-const OUTER = 'M60 6C70 30 104 48 104 88C104 116 84 134 60 134C36 134 16 116 16 88C16 66 30 54 38 40C40 54 46 60 52 62C50 42 52 22 60 6Z'
-const CORE = 'M60 56C66 70 86 80 86 100C86 116 74 126 60 126C46 126 34 116 34 100C34 86 50 76 60 56Z'
-
-/**
- * The streak's little flame buddy. `awake` when today is logged; otherwise it dozes (closed eyes),
- * never sad: a missed day is no reason to make anyone feel bad.
- */
-export function FlameBuddy({ className = '', awake = true }: { className?: string; awake?: boolean }) {
-  return (
-    <svg viewBox="0 0 120 140" className={className} aria-hidden="true">
-      <path d={OUTER} className="fill-flame-deep" />
-      <path d={OUTER} className="fill-flame" transform="translate(60 80) scale(0.9) translate(-60 -76)" />
-      <path d={CORE} className="fill-flame-core" />
-      {awake ? (
-        <>
-          <circle cx="50" cy="99" r="5" className="fill-flame-face" />
-          <circle cx="70" cy="99" r="5" className="fill-flame-face" />
-          <circle cx="51.8" cy="97.2" r="1.7" fill="white" />
-          <circle cx="71.8" cy="97.2" r="1.7" fill="white" />
-        </>
-      ) : (
-        <>
-          <path d="M45 100q5 4 10 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-flame-face" />
-          <path d="M65 100q5 4 10 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-flame-face" />
-        </>
-      )}
-      <ellipse cx="42" cy="108" rx="5" ry="3" className="fill-flame-cheek" opacity="0.85" />
-      <ellipse cx="78" cy="108" rx="5" ry="3" className="fill-flame-cheek" opacity="0.85" />
-      <path d="M55 108q5 5 10 0" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-flame-face" />
-    </svg>
-  )
-}
+import { useId } from 'react'
+import {
+  Anchor,
+  Cake,
+  CalendarCheck,
+  Compass,
+  Crown,
+  Diamond,
+  Flame,
+  Gem,
+  Heart,
+  Mountain,
+  Orbit,
+  Rocket,
+  Sprout,
+  Star,
+  Sunrise,
+  TreePine,
+  Trophy,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
+import { FLAME_OUTER } from './flameMotion'
+import type { Material, Milestone } from './streak'
 
 /** A day's stamp on the date strip: a small flame. `className` sets size and colour (fill-current). */
 export function DayStamp({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 120 140" className={className} aria-hidden="true">
-      <path d={OUTER} className="fill-current" />
+      <path d={FLAME_OUTER} className="fill-current" />
     </svg>
   )
 }
@@ -59,49 +46,122 @@ export function PiggyStamp({ className = '' }: { className?: string }) {
   )
 }
 
-const ICONS: Record<StickerId, LucideIcon> = {
+const ICONS: Record<string, LucideIcon> = {
+  d2: Zap,
   d3: Sprout,
   d5: Star,
+  d7: CalendarCheck,
   d10: Flame,
   d15: Heart,
   d20: Rocket,
   d30: Crown,
+  d45: Anchor,
   d60: Gem,
+  d80: Mountain,
+  d100: Trophy,
+  d150: TreePine,
+  d200: Compass,
+  d250: Orbit,
+  d300: Sunrise,
+  d365: Cake,
 }
 
-/** A little tilt per sticker, so a row of them looks stuck on by hand */
-const TILT: Record<StickerId, string> = {
-  d3: '-rotate-6',
-  d5: 'rotate-3',
-  d10: '-rotate-3',
-  d15: 'rotate-6',
-  d20: '-rotate-2',
-  d30: 'rotate-2',
-  d60: '-rotate-6',
+/** A twelve-point seal */
+const SEAL = Array.from({ length: 24 }, (_, i) => {
+  const a = (Math.PI * i) / 12 - Math.PI / 2
+  const r = i % 2 ? 42 : 49
+  return `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`
+}).join('L')
+
+/** Each material has its own outline, so rank shows even in grey */
+const SHAPE: Record<Material, string> = {
+  enamel: 'M50 6A44 44 0 1 1 50 94A44 44 0 1 1 50 6Z',
+  bronze: 'M50 4C62 12 76 14 90 14V50C90 74 72 88 50 97C28 88 10 74 10 50V14C24 14 38 12 50 4Z',
+  silver: 'M50 5L90 27V73L50 95L10 73V27Z',
+  gold: `M${SEAL}Z`,
+  crystal: 'M30 5H70L95 34L86 72L50 97L14 72L5 34Z',
 }
 
-const SIZE = {
-  xs: { box: 'h-5 w-5 p-[2px]', icon: 'h-3 w-3', stroke: 2.4 },
-  md: { box: 'h-16 w-16 p-1', icon: 'h-7 w-7', stroke: 2 },
-  lg: { box: 'h-24 w-24 p-1.5', icon: 'h-11 w-11', stroke: 1.8 },
-}
+/** Light catching the crystal's cut faces */
+const FACETS = [
+  { d: 'M30 5L50 34H5Z', o: 0.28 },
+  { d: 'M70 5L50 34H95Z', o: 0.14 },
+  { d: 'M5 34H50L14 72Z', o: 0.1 },
+  { d: 'M95 34H50L86 72Z', o: 0.22 },
+  { d: 'M50 97L14 72L50 34Z', o: 0.06 },
+]
 
-/** A milestone sticker: a pastel disc with a white die-cut edge. Locked ones are a dashed outline. */
-export function Sticker({ milestone, size = 'md', locked = false, className = '' }: { milestone: Milestone; size?: keyof typeof SIZE; locked?: boolean; className?: string }) {
-  const s = SIZE[size]
-  const Icon = locked ? Lock : ICONS[milestone.id]
+const SIZE = { xs: 'h-[22px] w-[22px]', sm: 'h-7 w-7', md: 'h-16 w-16', lg: 'h-[92px] w-[92px]' }
+
+/**
+ * A milestone sticker: the days it takes, big, on a rim whose metal and outline show how far that is.
+ * Locked ones are the same outline, empty, with the number to reach. The small sizes drop the icon.
+ */
+export function Sticker({
+  milestone: m,
+  size = 'md',
+  locked = false,
+  shine = false,
+  className = '',
+}: {
+  milestone: Milestone
+  size?: keyof typeof SIZE
+  locked?: boolean
+  /** A glint sweeps over it now and then */
+  shine?: boolean
+  className?: string
+}) {
+  const id = useId().replace(/:/g, '')
+  const shape = SHAPE[m.material]
+  const small = size === 'xs' || size === 'sm'
+  const digits = String(m.days).length
+  const Icon = ICONS[m.id] ?? Diamond
+  const fontSize = small ? [46, 46, 34, 27][digits - 1] : [33, 33, 27, 22][digits - 1]
+  const number = { x: 50, textAnchor: 'middle', fontSize: fontSize ?? 20, className: 'font-display font-extrabold' } as const
+
   if (locked) {
     return (
-      <span className={`grid place-items-center rounded-full border-2 border-dashed border-line-strong text-ink-faint ${s.box} ${className}`}>
-        <Icon className={s.icon} strokeWidth={ICON_STROKE} />
-      </span>
+      <svg viewBox="0 0 100 100" className={`shrink-0 ${SIZE[size]} ${className}`} aria-hidden="true">
+        <path d={shape} className="fill-surface-muted stroke-line-strong" strokeWidth="3" strokeLinejoin="round" strokeDasharray="7 5" />
+        <text {...number} y="60" className={`${number.className} fill-ink-faint`}>
+          {m.days}
+        </text>
+      </svg>
     )
   }
   return (
-    <span className={`inline-block rounded-full bg-surface shadow-[var(--shadow-lift)] ring-1 ring-line ${s.box} ${TILT[milestone.id]} ${className}`}>
-      <span className={`grid h-full w-full place-items-center rounded-full ${TONES[milestone.tone].chip}`}>
-        <Icon className={s.icon} strokeWidth={s.stroke} />
-      </span>
-    </span>
+    <svg viewBox="0 0 100 100" className={`shrink-0 overflow-visible badge-${m.material} badge-face-${m.tone} ${SIZE[size]} ${className}`} aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}m`} x1="0" y1="0" x2="1" y2="1">
+          <stop style={{ stopColor: 'var(--badge-hi)' }} />
+          <stop offset="0.5" style={{ stopColor: 'var(--badge-mid)' }} />
+          <stop offset="0.62" style={{ stopColor: 'var(--badge-hi)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--badge-low)' }} />
+        </linearGradient>
+        <radialGradient id={`${id}f`} cx="0.35" cy="0.2" r="1">
+          <stop style={{ stopColor: 'color-mix(in srgb, var(--badge-face) 78%, white)' }} />
+          <stop offset="0.5" style={{ stopColor: 'var(--badge-face)' }} />
+          <stop offset="1" style={{ stopColor: 'color-mix(in srgb, var(--badge-face) 68%, black)' }} />
+        </radialGradient>
+        <clipPath id={`${id}c`}>
+          <path d={shape} />
+        </clipPath>
+      </defs>
+      <path d={shape} transform="translate(0 4)" style={{ fill: 'var(--badge-edge)' }} />
+      <path d={shape} fill={`url(#${id}m)`} />
+      <g transform="translate(50 50) scale(0.84) translate(-50 -50)">
+        <path d={shape} fill={`url(#${id}f)`} />
+        {m.material === 'crystal' && FACETS.map((f) => <path key={f.d} d={f.d} fill="white" opacity={f.o} />)}
+      </g>
+      {!small && <Icon x={38.5} y={17} width={23} height={23} color="white" strokeWidth={2.4} />}
+      <text {...number} y={small ? 50 + number.fontSize * 0.36 : 70} fill="white" stroke="black" strokeOpacity="0.2" strokeWidth="3" paintOrder="stroke">
+        {m.days}
+      </text>
+      {shine && (
+        <g clipPath={`url(#${id}c)`} className="motion-reduce:hidden">
+          <rect className="badge-shine" y="-10" width="22" height="120" fill="white" opacity="0.42" />
+        </g>
+      )}
+    </svg>
   )
 }

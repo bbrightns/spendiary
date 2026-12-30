@@ -566,28 +566,120 @@
   }
 }
 
-/* Logging streak: the flame buddy bobs, a day's stamp thumps down, the count rolls up */
-.animate-flame-bob {
-  animation: flame-bob 2.4s ease-in-out infinite;
-  transform-origin: 50% 90%;
+/* Logging streak: the flame's colour follows the best streak (streak.ts, flameTier). Put data-flame on
+   a box and every flame token inside it (bg-flame-soft, text-flame-ink, the drawing) changes together.
+   Orange is the default above. */
+[data-flame='gold'] {
+  --color-flame: #ffc62e;
+  --color-flame-deep: #f09a00;
+  --color-flame-core: #fff2b0;
+  --color-flame-cheek: #ffa98f;
+  --color-flame-face: #4a2c00;
+  --color-flame-soft: #fff3c9;
+  --color-flame-ink: #8a5800;
+}
+[data-flame='magenta'] {
+  --color-flame: #f05fc0;
+  --color-flame-deep: #a327dd;
+  --color-flame-core: #ffd3ee;
+  --color-flame-cheek: #ff86b8;
+  --color-flame-face: #3d0d42;
+  --color-flame-soft: #fde6f6;
+  --color-flame-ink: #a21caf;
+}
+[data-flame='blue'] {
+  --color-flame: #35b0ff;
+  --color-flame-deep: #1360ea;
+  --color-flame-core: #d4f5ff;
+  --color-flame-cheek: #ff9fc4;
+  --color-flame-face: #0a2350;
+  --color-flame-soft: #dff1ff;
+  --color-flame-ink: #0b5cad;
+}
+[data-flame='rainbow'] {
+  /* Its bands, bottom to top (not @theme tokens: Tailwind drops those it can't see used) */
+  --flame-band-1: #ff5d8f;
+  --flame-band-2: #ff9a3d;
+  --flame-band-3: #ffe04a;
+  --flame-band-4: #4fdc92;
+  --flame-band-5: #3db8ff;
+  --flame-band-6: #a06bff;
+  --color-flame: #9b6bff;
+  --color-flame-deep: #7a45f0;
+  --color-flame-core: #ffffff;
+  --color-flame-cheek: #ff9fc4;
+  --color-flame-face: #2b1a55;
+  --color-flame-soft: #efe9ff;
+  --color-flame-ink: #6d28d9;
+}
+.dark [data-flame='gold'] {
+  --color-flame-soft: #2c2410;
+  --color-flame-ink: #fcd34d;
+}
+.dark [data-flame='magenta'] {
+  --color-flame-soft: #2c1530;
+  --color-flame-ink: #f0abfc;
+}
+.dark [data-flame='blue'] {
+  --color-flame-soft: #10233a;
+  --color-flame-ink: #7dd3fc;
+}
+.dark [data-flame='rainbow'] {
+  --color-flame-soft: #282046;
+  --color-flame-ink: #c4b5fd;
 }
 
+/* Asleep, the flame fades to grey; its colour flows back when today is logged */
+.flame-buddy {
+  overflow: visible;
+  transform-origin: 50% 95%;
+  transition: filter 0.7s ease;
+}
+.flame-buddy[data-mood='asleep'] {
+  filter: grayscale(1) brightness(1.12) contrast(0.8);
+}
+
+/* Streak stickers: the rim's metal (highlight, body, shade) and the face colour behind the number */
+.badge-enamel { --badge-hi: #ffffff; --badge-mid: #ffffff; --badge-low: #e9edf4; --badge-edge: #aab3c4; }
+.badge-bronze { --badge-hi: #f3c39a; --badge-mid: #b8692f; --badge-low: #6f3713; --badge-edge: #6f3713; }
+.badge-silver { --badge-hi: #ffffff; --badge-mid: #a9b4c4; --badge-low: #5d6a7e; --badge-edge: #5d6a7e; }
+.badge-gold { --badge-hi: #fff2ad; --badge-mid: #eeb422; --badge-low: #9a6200; --badge-edge: #9a6200; }
+.badge-crystal { --badge-hi: #a5f3fc; --badge-mid: #c4b5fd; --badge-low: #f9a8d4; --badge-edge: #d48ab8; }
+.badge-face-amber { --badge-face: #e08a00; }
+.badge-face-yellow { --badge-face: #c98a04; }
+.badge-face-orange { --badge-face: #dd520c; }
+.badge-face-lime { --badge-face: #5b930c; }
+.badge-face-emerald { --badge-face: #15803d; }
+.badge-face-teal { --badge-face: #0d8478; }
+.badge-face-cyan { --badge-face: #0881a3; }
+.badge-face-sky { --badge-face: #0878bd; }
+.badge-face-indigo { --badge-face: #4f46e5; }
+.badge-face-violet { --badge-face: #7c3aed; }
+.badge-face-pink { --badge-face: #c81e74; }
+.badge-face-rose { --badge-face: #be123c; }
+
+/* A glint that sweeps over the newest sticker and the next goal */
+.badge-shine {
+  animation: badge-shine 3.6s ease-in-out infinite;
+}
+@keyframes badge-shine {
+  0%,
+  55% {
+    transform: translateX(-40px) skewX(-20deg);
+  }
+  85%,
+  100% {
+    transform: translateX(150px) skewX(-20deg);
+  }
+}
+
+/* A day's stamp thumps down, the count rolls up */
 .animate-stamp {
   animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .animate-count-up {
   animation: count-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes flame-bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg) scaleY(1);
-  }
-  50% {
-    transform: translateY(-4px) rotate(2deg) scaleY(1.03);
-  }
 }
 
 @keyframes stamp {

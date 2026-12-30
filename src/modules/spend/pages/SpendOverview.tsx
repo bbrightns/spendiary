@@ -23,10 +23,11 @@ import { ArrangeButton, ReorderSheet } from '../ReorderSheet'
 import { HomeAnalysisCard } from '../HomeAnalysisCard'
 import { HomeLoansCard } from '../HomeLoansCard'
 import { STATUS_TONE } from '../tones'
-import { DayStamp, FlameBuddy, PiggyStamp, Sticker } from '../StreakArt'
+import { FlameBuddy } from '../FlameBuddy'
+import { DayStamp, PiggyStamp, Sticker } from '../StreakArt'
 import { StickerBook } from '../StickerBook'
 import { StreakCatchUp } from '../StreakCatchUp'
-import { countsAsLogged, MILESTONES, milestoneOn, nextMilestone, toggleNoSpend } from '../streak'
+import { countsAsLogged, milestoneOn, milestonesUpTo, nextMilestone, toggleNoSpend } from '../streak'
 import { useStreak } from '../useStreak'
 
 const STATUS: Record<DayStatus, { label: string; stroke: string; chip: string }> = {
@@ -97,9 +98,9 @@ export function SpendOverview() {
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [arrangeOpen, setArrangeOpen] = useState(false)
   const [bookOpen, setBookOpen] = useState(false)
-  const { logged, noSpend: piggyDays, streak, best, earned, paused } = useStreak()
+  const { logged, noSpend: piggyDays, streak, best, tier, mood, paused } = useStreak()
   const noSpend = (settings.noSpendDays ?? []).includes(day)
-  const stickerCount = MILESTONES.filter((m) => earned[m.id]).length
+  const stickers = milestonesUpTo(best)
   const nextSticker = nextMilestone(streak.length)
   const userName = useData().data.userName
   const { look } = useLook()
@@ -259,11 +260,12 @@ export function SpendOverview() {
         {/* Logging streak: tap for the sticker book */}
         <button
           type="button"
+          data-flame={tier}
           onClick={() => setBookOpen(true)}
           className="-mx-1 mb-4 flex w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-2xl bg-flame-soft px-3 py-2 text-left cursor-pointer"
-          aria-label={`${paused > 0 ? `${paused}-day streak, paused` : `${streak.length}-day streak`}, ${stickerCount} of ${MILESTONES.length} stickers. Open the sticker book`}
+          aria-label={`${paused > 0 ? `${paused}-day streak, paused` : `${streak.length}-day streak`}, ${stickers.length} ${stickers.length === 1 ? 'sticker' : 'stickers'}. Open the sticker book`}
         >
-          <FlameBuddy className={`h-9 w-8 shrink-0 ${streak.today ? 'animate-flame-bob' : ''}`} awake={streak.today} />
+          <FlameBuddy tier={tier} mood={mood} className="h-[42px] w-9 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block font-display text-sm font-extrabold text-flame-ink tnum">
               {paused > 0 ? `${paused}-day streak · paused` : streak.length > 0 ? `${streak.length}-day streak` : 'Start a streak'}
@@ -275,27 +277,20 @@ export function SpendOverview() {
                 ? streak.length > 0
                   ? 'Log today to keep it'
                   : 'Log anything today for your first stamp'
-                : nextSticker
-                  ? `${nextSticker.days - streak.length} more to ${nextSticker.name}`
-                  : 'Every sticker collected'}
+                : `${nextSticker.days - streak.length} more to ${nextSticker.name}`}
             </span>
           </span>
-          <span className="flex shrink-0 items-center -space-x-2">
-            {MILESTONES.filter((m) => earned[m.id])
-              .slice(-3)
-              .map((m) => (
-                <Sticker key={m.id} milestone={m} size="xs" />
-              ))}
-            <span className="ml-3 text-xs font-semibold text-ink-soft tnum">
-              {stickerCount}/{MILESTONES.length}
-            </span>
+          <span className="flex shrink-0 items-center -space-x-1.5">
+            {stickers.slice(-3).map((m) => (
+              <Sticker key={m.id} milestone={m} size="sm" />
+            ))}
           </span>
         </button>
 
         {/* Empty days left behind: ask about them instead of breaking the streak */}
         <StreakCatchUp />
 
-        <div className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Pick a day">
+        <div data-flame={tier} className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Pick a day">
           {days.map((d) => {
             const on = d.date === day
             const dt = parse(d.date)
@@ -445,7 +440,7 @@ export function SpendOverview() {
         onClose={() => setArrangeOpen(false)}
       />
 
-      <StickerBook open={bookOpen} onClose={() => setBookOpen(false)} streak={streak.length} best={best} today={streak.today} earned={earned} />
+      <StickerBook open={bookOpen} onClose={() => setBookOpen(false)} />
 
       <BudgetModal
         open={budgetOpen}
