@@ -289,6 +289,7 @@ Footer rules:
 - **The primary button is `primary`**, never green and never a hand-built colour. Sell is not destructive; it uses `primary` with a clear label.
 - **A disabled primary must have a visible reason:** a field error, or `FormActions`' `hint`, which becomes the disabled button's label ("Enter an amount") so the footer stays one row. Don't leave a grey button unexplained.
 - **`FormActions` takes `submitLabel`** for anything more specific than "Add" / "Save changes".
+- **Two steps when there is something to check first** (`PayBillSheet`): step 1 is the review with one "Next"; step 2 is every choice plus the final button, with a secondary "Back" beside it. The final button names what was picked ("Pay ฿1,200 from KBank"). A choice never hides below the fold of a review. For the first half second of step 2 neither the final button nor the backdrop reacts, so a double tap on "Next" can't pay or close. With nothing to review, skip step 1.
 - **Enter submits:** every footer marks its main button `data-modal-submit`, so Enter in a text field submits.
 - **Start on the field to fill in:** give it `autoFocus`; `Modal` keeps the focus there. A quick log opens short (Log buy: the amount and what it bought, one summary line) and unfolds the rest in place with "View more details". Anything only the user can fill in, and any warning, shows without unfolding.
 

@@ -8,7 +8,7 @@ interface Props {
   onSave: () => void
   onDelete?: () => void
   /** What the button does ("Pay ฿1,200", "Log buy"); defaults to "Save changes" / "Add" */
-  submitLabel?: string
+  submitLabel?: ReactNode
   /** Why the button is disabled, shown as its label while canSave is false */
   hint?: ReactNode
 }
@@ -78,7 +78,7 @@ export function FormActions({ editing, canSave, onSave, onDelete, submitLabel, h
             )}
           </button>
         )}
-        <Button data-modal-submit onClick={handleSave} disabled={!canSave} loading={saving} className="flex-1">
+        <Button data-modal-submit onClick={handleSave} disabled={!canSave} loading={saving} className="min-w-0 flex-1">
           {saving ? 'Saving…' : !canSave && hint ? <span className="truncate">{hint}</span> : (submitLabel ?? (editing ? 'Save changes' : 'Add'))}
         </Button>
       </div>

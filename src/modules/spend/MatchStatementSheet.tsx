@@ -139,9 +139,9 @@ export function MatchStatementSheet() {
               <span className="font-semibold text-ink tnum">{hasBank ? thb(bankNum, true) : '—'}</span>
             </div>
             <div className="mt-1.5 flex justify-between gap-3 border-t border-line pt-1.5">
-              <span className="font-bold text-ink">Difference</span>
+              <span className="font-bold text-ink">{!hasBank || matched ? 'Difference' : gap > 0 ? "Not on the bank's bill" : 'Missing from your log'}</span>
               <span className={`font-bold tnum ${!hasBank ? 'text-ink-muted' : matched ? 'text-gain-ink' : 'text-warn-ink'}`}>
-                {!hasBank ? '—' : matched ? thb(0, true) : `${gap > 0 ? '+' : '−'}${thb(Math.abs(gap), true)}`}
+                {!hasBank ? '—' : thb(matched ? 0 : Math.abs(gap), true)}
               </span>
             </div>
           </div>
