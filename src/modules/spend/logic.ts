@@ -394,6 +394,11 @@ export function cardBill(card: SpendCard, txns: SpendTransaction[], reminderDays
   }
 }
 
+/** The day a card's statement opens on: in the closed cycle while its bill still has money due, else today's cycle. */
+export function statementOpensOn(bill: Pick<CardBill, 'amountDue' | 'to'>, today = localDateStr()): string {
+  return bill.amountDue > 0 ? bill.to : today
+}
+
 // ── Spending periods ─────────────────────────────────────────────────────────
 // A "month" is either the calendar month or a pay cycle: from one payday up to
 // the day before the next. Dates are local YYYY-MM-DD strings throughout.

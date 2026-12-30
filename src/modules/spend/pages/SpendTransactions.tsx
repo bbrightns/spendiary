@@ -13,7 +13,7 @@ import type { SpendTransaction, SpendTxnType } from '../../../lib/types'
 import { ListBulletIcon, categoriesFor, getCategory } from '../categories'
 import { ActiveSearch, DaySection, HistoryRangeBar, HistorySearchSheet, type SearchContext } from '../history'
 import { EMPTY_TITLE, dayLabel, rangePeriod, type Range } from '../historyRange'
-import { accountStatement, balanceOn, cardStatementPeriod, inPeriod, shiftDate, spendOf, txnFlow, type AccountStatement, type Period } from '../logic'
+import { accountStatement, balanceOn, cardStatementPeriod, inPeriod, shiftDate, spendOf, statementOpensOn, txnFlow, type AccountStatement, type Period } from '../logic'
 import { openQuickAdd } from '../sheetEvents'
 import { TxnRow } from '../TxnRow'
 import { useSpend } from '../useSpend'
@@ -47,7 +47,7 @@ function matches(t: SpendTransaction, terms: string[], walletName: (id?: string)
 }
 
 export function SpendTransactions() {
-  const { transactions, methods, cards, accountName, settings } = useSpend()
+  const { transactions, methods, cards, bills, accountName, settings } = useSpend()
   const cycle = settings.cycle
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
@@ -67,7 +67,16 @@ export function SpendTransactions() {
   const to = params.get('to')
   const days: Period | null = useMemo(() => (from && to ? { start: from, end: to } : null), [from, to])
   const [range, setRange] = useState<Range>('month')
-  const [anchor, setAnchor] = useState(localDateStr())
+  // A card opens on the bill still to pay, not on the new cycle that has just started
+  const bill = isCard ? bills.find((b) => b.card.id === accountId) : undefined
+  const opensOn = bill ? statementOpensOn(bill) : localDateStr()
+  const [anchor, setAnchor] = useState(opensOn)
+  // Only on opening an account's statement: paying the bill while reading it doesn't move the page
+  const [openedAccount, setOpenedAccount] = useState(accountId)
+  if (openedAccount !== accountId) {
+    setOpenedAccount(accountId)
+    if (accountId) setAnchor(opensOn)
+  }
   const period = useMemo(
     () => (cardMonth && range === 'month' ? cardMonth(anchor) : rangePeriod(range, anchor, cycle)),
     [cardMonth, range, anchor, cycle],
@@ -89,8 +98,8 @@ export function SpendTransactions() {
     const next = new URLSearchParams(params)
     next.delete('account')
     setParams(next, { replace: true })
-    // Leaving a card's current cycle lands on the current month, not the one its first day falls in
-    if (cardMonth && period && inPeriod(period, localDateStr())) setAnchor(localDateStr())
+    // Leaving the cycle a card opened on, or its current one, lands on the current month
+    if (cardMonth && period && (anchor === opensOn || inPeriod(period, localDateStr()))) setAnchor(localDateStr())
   }
 
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -147,7 +156,7 @@ export function SpendTransactions() {
               cycle={cycle}
               onRangeChange={(r) => {
                 setRange(r)
-                setAnchor(localDateStr())
+                setAnchor(r === 'month' ? opensOn : localDateStr())
               }}
               onAnchorChange={setAnchor}
               onSearch={() => setSearchOpen(true)}
