@@ -454,7 +454,7 @@ export function Retirement() {
       })
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthlySpend, retireAge, planUntilAge, inflationRate, expectedReturn, birthDate, monthlyInvestField, withdrawalStrategy, isInitialized])
+  }, [monthlySpend, retireAge, planUntilAge, inflationRate, expectedReturn, birthDate, monthlyInvestField, annualSavingsGrowth, withdrawalStrategy, isInitialized])
 
   // ── SVG chart ──
   const maxY  = Math.max(corpusNeeded * 1.1, projectedInvestment * 1.05, projectedSavings * 1.05, 1)
