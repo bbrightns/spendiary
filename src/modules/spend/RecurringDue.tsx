@@ -4,13 +4,13 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { TextLink } from '../../components/ui/TextLink'
 import { CheckIcon } from '../../components/icons'
 import { useToast } from '../../store/ToastContext'
-import { localDateStr, thb, thbExact } from '../../lib/format'
+import { localDateStr, thb } from '../../lib/format'
 import { RepeatIcon } from './categories'
 import { recurringAmountClass, recurringLook, shortDay } from './recurringLook'
-import { daysUntil, doneWord, nextOccurrence, recurringSign } from './logic'
-import { paidDetail } from './billPaid'
+import { daysUntil, doneWord, nextOccurrence } from './logic'
 import { openQuickAdd } from './sheetEvents'
 import { recurringInput, useSpend } from './useSpend'
+import { useConfirmRecurring } from './useConfirmRecurring'
 
 const UPCOMING_DAYS = 7
 
@@ -23,7 +23,8 @@ const daysFrom = (today: string, iso: string) => daysUntil(iso, today)
  */
 export function RecurringDue({ onBillsPage = false }: { onBillsPage?: boolean }) {
   const showManage = !onBillsPage
-  const { recurring, accountName, dueRecurring, confirmRecurring, skipRecurring, unskipRecurring, removeTransaction } = useSpend()
+  const { recurring, accountName, dueRecurring, skipRecurring, unskipRecurring } = useSpend()
+  const confirmPaid = useConfirmRecurring()
   const { showToast } = useToast()
   const today = localDateStr()
 
@@ -125,29 +126,7 @@ export function RecurringDue({ onBillsPage = false }: { onBillsPage?: boolean })
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const txn = confirmRecurring(rec, date)
-                    // Undo deletes the logged transaction, which puts the bill back as due
-                    showToast(
-                      `${recurringSign(rec.type)}${thbExact(rec.amount)} · ${rec.name}`,
-                      'success',
-                      { label: 'Undo', onClick: () => removeTransaction(txn.id) },
-                      {
-                        popup: true,
-                        title: done,
-                        detail: paidDetail({
-                          rec,
-                          date,
-                          name: rec.name,
-                          amount: rec.amount,
-                          accountName:
-                            rec.type === 'transfer' ? `${accountName(rec.accountId) ?? '—'} → ${accountName(rec.toAccountId) ?? '—'}` : accountName(rec.accountId),
-                          categoryId: rec.categoryId,
-                          subcategory: rec.subcategory,
-                        }),
-                      },
-                    )
-                  }}
+                  onClick={() => confirmPaid(rec, date)}
                   aria-label={`Mark ${rec.name} ${done.toLowerCase()}, ${thb(rec.amount)}`}
                   className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-primary-hover"
                 >
