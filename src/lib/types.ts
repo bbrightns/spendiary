@@ -448,6 +448,11 @@ export interface SpendTransaction {
    * it on a later statement than its date implies. `date` stays the day it was spent, for reports.
    */
   statement?: string
+  /**
+   * A card installment paid before its statement, from a wallet: the statement it was due on, which no
+   * longer bills it. Deleting the payment (while it is the plan's latest) puts the plan back on that statement.
+   */
+  paysAhead?: string
 }
 
 export interface RemovedAccount {

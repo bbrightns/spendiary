@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Liability, SpendCard, SpendTransaction, SpendiaryData } from '../../lib/types'
-import { needsInstallmentSync, payOffOnCard, removeNewPlan, resumeStatement, startStatement, syncCardInstallments, undoPayOff } from './cardInstallments'
+import { needsInstallmentSync, payAheadOnCard, payOffOnCard, removeNewPlan, resumeStatement, startStatement, syncCardInstallments, undoPayOff } from './cardInstallments'
 import { isLiabilityActionableThisMonth } from '../../lib/calc'
 import { removeTransactionData } from './useSpend'
 
@@ -147,6 +147,57 @@ describe('payOffOnCard', () => {
     expect(back.spendCards?.[0].balance).toBe(0)
     expect(back.spendTransactions).toHaveLength(0)
     expect(back.liabilities?.[0]).toEqual(before)
+  })
+})
+
+describe('payAheadOnCard', () => {
+  const wallet = { id: 'k', name: 'KBank', balance: 10_000 }
+  const withWallet = (loans: Liability[]) => ({ ...data(loans), cashAccounts: [wallet] }) as unknown as SpendiaryData
+
+  it('pays this round from a wallet now; that statement skips it, the next one bills the one after', () => {
+    const before = plan({ nextStatement: '2026-12-25', paidInstallments: 3, balance: 21_000 })
+    const { data: paid, txn } = payAheadOnCard(withWallet([before]), 'p1', { amount: 3_000, accountId: 'k', today: '2026-12-20', now: NOW })
+    expect(txn).toMatchObject({ amount: 3_000, accountId: 'k', date: '2026-12-20', paysAhead: '2026-12-25', liabilityId: 'p1' })
+    expect(paid.cashAccounts[0].balance).toBe(7_000)
+    expect(paid.liabilities?.[0]).toMatchObject({ balance: 18_000, paidInstallments: 4, nextStatement: '2027-01-25' })
+    // The Dec statement closes: nothing posts to the card for it
+    const dec = syncCardInstallments(paid, '2026-12-26', NOW)
+    expect(dec).toBe(paid)
+    expect(dec.spendCards?.[0].balance).toBe(0)
+    // Jan statement bills installment 5, not 4 again
+    const jan = syncCardInstallments(paid, '2027-01-26', NOW)
+    const posted = jan.spendTransactions?.filter((t) => t.accountId === 'c1') ?? []
+    expect(posted).toHaveLength(1)
+    expect(posted[0]).toMatchObject({ id: 'inst-p1-5', amount: 3_000, date: '2027-01-25' })
+    expect(jan.liabilities?.[0]).toMatchObject({ balance: 15_000, paidInstallments: 5 })
+  })
+
+  it('Undo puts the wallet and the plan back', () => {
+    const before = plan({ nextStatement: '2026-12-25', paidInstallments: 3, balance: 21_000 })
+    const d = withWallet([before])
+    const { data: paid, txn } = payAheadOnCard(d, 'p1', { amount: 3_000, accountId: 'k', today: '2026-12-20', now: NOW })
+    const back = undoPayOff(paid, before, txn!)
+    expect(back.cashAccounts[0].balance).toBe(10_000)
+    expect(back.spendTransactions).toHaveLength(0)
+    expect(back.liabilities?.[0]).toEqual(before)
+  })
+
+  it('deleting it from History puts the plan back on the statement it skipped', () => {
+    const before = plan({ nextStatement: '2026-12-25', paidInstallments: 3, balance: 21_000 })
+    const { data: paid, txn } = payAheadOnCard(withWallet([before]), 'p1', { amount: 3_000, accountId: 'k', today: '2026-12-20', now: NOW })
+    const back = removeTransactionData(paid, txn!.id)
+    expect(back.cashAccounts[0].balance).toBe(10_000)
+    expect(back.liabilities?.[0]).toMatchObject({ balance: 21_000, paidInstallments: 3, nextStatement: '2026-12-25' })
+  })
+
+  it('the last installment closes the plan; a plan not on a card is left alone', () => {
+    const last = plan({ nextStatement: '2026-12-25', paidInstallments: 9, balance: 3_000 })
+    const { data: paid } = payAheadOnCard(withWallet([last]), 'p1', { amount: 5_000, accountId: 'k', today: '2026-12-20', now: NOW })
+    expect(paid.liabilities?.[0]).toMatchObject({ balance: 0, paidInstallments: 10 })
+    expect(paid.spendTransactions?.[0].amount).toBe(3_000)
+    expect(syncCardInstallments(paid, '2027-06-01')).toBe(paid)
+    const byHand = withWallet([plan({ payFromId: 'k' })])
+    expect(payAheadOnCard(byHand, 'p1', { amount: 3_000, accountId: 'k', today: '2026-12-20' }).txn).toBeUndefined()
   })
 })
 

@@ -198,7 +198,81 @@ export function payOffOnCard(d: SpendiaryData, loanId: string, today: string, no
   }
 }
 
-/** Undo payOffOnCard: the charge comes off the card and the plan is as it was */
+/** Id of an installment paid ahead of its statement */
+export const earlyTxnId = (loanId: string, n: number) => `inst-${loanId}-${n}-early`
+
+/**
+ * Pay a card plan's next installment before its statement (straight to the bank, from a wallet): it counts
+ * as paid now, and the statement it was due on (`nextStatement`) skips it, so the card bill never gets it too.
+ * Returns the data and the transaction (for Undo).
+ */
+export function payAheadOnCard(
+  d: SpendiaryData,
+  loanId: string,
+  p: { amount: number; accountId?: string; today: string; time?: string; now?: string },
+): { data: SpendiaryData; txn?: SpendTransaction } {
+  const loans = d.liabilities ?? []
+  const l = loans.find((x) => x.id === loanId)
+  const card = l && billingCard(l, d.spendCards ?? [])
+  if (!l || !card || isLoanDone(l) || !(p.amount > 0)) return { data: d }
+  const statement = l.nextStatement!
+  const following = followingStatement(card, statement)
+  if (!ISO_DATE.test(following) || following <= statement) return { data: d }
+  const amount = roundMoney(Math.min(p.amount, l.balance))
+  const n = (l.paidInstallments ?? 0) + 1
+  const note = `${l.name} payment ${n}${l.totalInstallments ? `/${l.totalInstallments}` : ''} paid early`
+  const txn: SpendTransaction = {
+    id: earlyTxnId(l.id, n),
+    type: 'expense',
+    amount,
+    categoryId: 'bills',
+    accountId: p.accountId,
+    date: p.today,
+    ...(p.time ? { time: p.time } : {}),
+    note,
+    tags: parseTags(note),
+    liabilityId: l.id,
+    paysAhead: statement,
+    createdAt: p.now ?? new Date().toISOString(),
+  }
+  const paid: Liability = {
+    ...l,
+    balance: Math.max(0, roundMoney(l.balance - amount)),
+    paidInstallments: n,
+    lastPaidDate: p.today,
+    lastPaidAmount: amount,
+    nextStatement: following,
+    updatedAt: p.today,
+  }
+  return {
+    data: {
+      ...d,
+      ...(p.accountId ? moveMoney(d, [[txn, 1]]) : {}),
+      spendTransactions: [...(d.spendTransactions ?? []), txn],
+      liabilities: loans.map((x) => (x.id === l.id ? paid : x)),
+    },
+    txn,
+  }
+}
+
+/**
+ * Deleting an early payment (from History) while it is still the plan's latest: the plan goes back one
+ * installment and onto the statement it skipped. Returns undefined for any other transaction.
+ */
+export function unpayAhead(d: SpendiaryData, txn: SpendTransaction): SpendiaryData | undefined {
+  if (!txn.paysAhead || !txn.liabilityId) return undefined
+  const l = (d.liabilities ?? []).find((x) => x.id === txn.liabilityId)
+  if (!l || !isCardBilled(l) || txn.id !== earlyTxnId(l.id, l.paidInstallments ?? 0)) return undefined
+  const back: Liability = {
+    ...l,
+    balance: roundMoney(l.balance + txn.amount),
+    paidInstallments: Math.max(0, (l.paidInstallments ?? 0) - 1),
+    nextStatement: txn.paysAhead,
+  }
+  return { ...d, liabilities: (d.liabilities ?? []).map((x) => (x.id === l.id ? back : x)) }
+}
+
+/** Undo payOffOnCard or payAheadOnCard: the charge comes off the card and the plan is as it was */
 export function undoPayOff(d: SpendiaryData, before: Liability, txn: SpendTransaction): SpendiaryData {
   const list = d.spendTransactions ?? []
   const logged = list.some((t) => t.id === txn.id)
