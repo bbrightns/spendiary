@@ -11,7 +11,7 @@ import { DEFAULT_BILL_REMINDER_DAYS, applyOrder, balanceAdjustment, cardBill, du
 import { availableCredit } from './credit'
 import { accountLabel } from './accountRemoval'
 import { moveMoney } from './moveMoney'
-import { dropPlanInstallments, isCardBilled, payOffOnCard, removeNewPlan, undoPayOff } from './cardInstallments'
+import { dropPlanInstallments, isCardBilled, payAheadOnCard, payOffOnCard, removeNewPlan, undoPayOff, unpayAhead } from './cardInstallments'
 
 export type SpendTxnInput = Omit<SpendTransaction, 'id' | 'createdAt' | 'updatedAt' | 'tags'>
 
@@ -158,6 +158,9 @@ export function removeTransactionData(prev: SpendiaryData, id: string): Spendiar
     // A bill marked paid comes back as due once its transaction is gone
     ...(old.recurring ? { spendRecurring: unmarkOccurrence(prev.spendRecurring ?? [], old.recurring.id, old.recurring.date, 'doneDates') } : {}),
   }
+  // A card installment paid early goes back onto the statement it skipped
+  const early = unpayAhead(next, old)
+  if (early) return early
   const loan = loanPaymentOf(prev, old)
   if (!loan) return next
   // A payment recorded without what it took off (installment 1 of a converted charge) puts back the transaction's amount
@@ -367,6 +370,16 @@ export function useSpend() {
     if (!before || !txn) return undefined
     setData((prev) => payOffOnCard(prev, loanId, today, now).data)
     return () => setData((prev) => undoPayOff(prev, before, txn))
+  }
+
+  /** Pay a card plan's next installment now, from a wallet, so its statement skips it; returns the transaction and an Undo */
+  function payAheadPlan(loanId: string, amount: number, accountId?: string): { txn: SpendTransaction; undo: () => void } | undefined {
+    const before = (data.liabilities ?? []).find((l) => l.id === loanId)
+    const args = { amount, accountId, today: localDateStr(), time: localTimeStr(), now: new Date().toISOString() }
+    const { txn } = payAheadOnCard(data, loanId, args)
+    if (!before || !txn) return undefined
+    setData((prev) => payAheadOnCard(prev, loanId, args).data)
+    return { txn, undo: () => setData((prev) => undoPayOff(prev, before, txn)) }
   }
 
   /** Undo adding an installment plan: it goes, with any installment already billed for it */
@@ -609,6 +622,7 @@ export function useSpend() {
     undoInstallment,
     undoNewPlan,
     payOffPlan,
+    payAheadPlan,
     patchTransactions,
     setBillStatement,
     clearTransactions,

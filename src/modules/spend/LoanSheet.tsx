@@ -10,8 +10,9 @@ import type { DebtCategory, Liability } from '../../lib/types'
 import { DebtCategoryIcon } from './DebtCategoryIcon'
 import { NOT_TRACKED, PayMethodPicker } from './PayMethodPicker'
 import { useSpend } from './useSpend'
-import { firstInstallmentDue, isLoanDone } from './loans'
+import { firstInstallmentDue, isLoanDone, loanPaymentAmount } from './loans'
 import { isCardBilled, resumeStatement, startStatement } from './cardInstallments'
+import { openPayLoan } from './sheetEvents'
 import { Button } from '../../components/ui/Button'
 import { FieldWrap } from '../../components/ui/Field'
 import { fieldClass } from '../../components/ui/fieldClasses'
@@ -337,6 +338,29 @@ export function LoanSheet({ open, loanId, onClose }: Props) {
               ? 'Pay starts from this one. Pick the card if the installment is billed to it.'
               : 'Pay starts from this one.'}
         </p>
+
+        {existing && isCardBilled(existing) && !isLoanDone(existing) && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-ink">Paid this one already?</span>
+              <span className="block text-xs text-ink-muted">
+                Payment {(existing.paidInstallments ?? 0) + 1}
+                {existing.totalInstallments ? `/${existing.totalInstallments}` : ''} · {thb(Math.min(loanPaymentAmount(existing), existing.balance))} from a wallet, so the card won't bill it
+              </span>
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                onClose()
+                openPayLoan(existing.id)
+              }}
+              className="shrink-0"
+            >
+              Pay early
+            </Button>
+          </div>
+        )}
 
         {existing && isCardBilled(existing) && !isLoanDone(existing) && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3">

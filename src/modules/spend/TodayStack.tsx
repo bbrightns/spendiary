@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDcaBuyForm } from '../../components/forms/ConfirmDcaBuyForm'
 import { ConfirmDividendModal } from '../../components/forms/ConfirmDividendModal'
-import { CreditCardIcon, DcaIcon, DebtIcon, HelpCircleIcon, ReceiptPercentIcon, WalletIcon } from '../../components/icons'
+import { CheckIcon, CreditCardIcon, DcaIcon, DebtIcon, HelpCircleIcon, ReceiptPercentIcon, WalletIcon } from '../../components/icons'
 import {
   ASSET_META,
   buyDateThisPeriod,
@@ -24,6 +24,7 @@ import { RepeatIcon } from './categories'
 import { DEFAULT_BILL_REMINDER_DAYS, daysUntil, dueText } from './logic'
 import { openPayBill, openPayLoan, openQuickAdd } from './sheetEvents'
 import { recurringInput, useSpend } from './useSpend'
+import { useConfirmRecurring } from './useConfirmRecurring'
 import { ATTENTION_TONE } from './tones'
 
 type Tone = 'loss' | 'warn' | 'brand' | 'gain'
@@ -59,6 +60,10 @@ interface Item {
   icon?: ReactNode
   action: string
   onAction: () => void
+  /** Check mark before the action, for a one-tap "Paid" */
+  actionCheck?: boolean
+  /** Tapping the item itself (not its button) opens this instead, e.g. review a bill before paying a different amount */
+  onOpen?: () => void
   /** A quieter second button, e.g. Skip */
   secondary?: { label: string; onClick: () => void }
   /** A DCA buy, so a folded card can show the one-time DCA tip */
@@ -107,6 +112,7 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLog
   const { data, skipDcaBuy, unskipDcaBuy } = useData()
   const { showToast } = useToast()
   const { reminders, settings, dueRecurring, skipRecurring, unskipRecurring } = useSpend()
+  const confirmPaid = useConfirmRecurring()
   const now = new Date()
   const month = now.getMonth() + 1
   const monthName = now.toLocaleDateString('en-GB', { month: 'long' })
@@ -173,8 +179,11 @@ function useTodayGroups(onConfirmDca: (p: DcaPlan, date?: string) => void, onLog
         amount: rec.amount,
         days,
         icon: <RepeatIcon className="h-4 w-4" />,
-        action: 'Pay',
-        onAction: () => openQuickAdd({ prefill: recurringInput(rec), recurring: { id: rec.id, date, name: rec.name } }),
+        // One tap logs it at its usual amount, like the Bills page; tap the bill itself to adjust first
+        action: 'Paid',
+        actionCheck: true,
+        onAction: () => confirmPaid(rec, date),
+        onOpen: () => openQuickAdd({ prefill: recurringInput(rec), recurring: { id: rec.id, date, name: rec.name } }),
         secondary: {
           label: 'Skip',
           onClick: () => {
@@ -306,6 +315,17 @@ function SourceTag({ label }: { label: string }) {
   return <span className="shrink-0 rounded-md bg-surface/70 px-1.5 py-0.5 text-2xs font-bold text-ink-soft">{label}</span>
 }
 
+const PILL_ICON = `${PILL} flex items-center gap-1`
+
+function ActionLabel({ item }: { item: Item }) {
+  return (
+    <>
+      {item.actionCheck && <CheckIcon className="h-3.5 w-3.5" strokeWidth={2.6} />}
+      {item.action}
+    </>
+  )
+}
+
 const SECONDARY = 'shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer min-h-8'
 
 /** One item: the whole card is the button (a second action, like Skip, sits beside it). */
@@ -315,7 +335,8 @@ function ItemCard({ item, icon, badge, source }: { item: Item; icon: ReactNode; 
     <div className={`flex w-full items-center gap-1 rounded-2xl border pr-4 animate-rise ${t.card}`}>
       <button
         type="button"
-        onClick={item.onAction}
+        onClick={item.onOpen ?? item.onAction}
+        aria-label={item.onOpen ? `Review ${item.title} and adjust the amount` : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-3 pl-4 text-left transition-[filter] cursor-pointer hover:brightness-[0.98] dark:hover:brightness-110"
       >
         <span
@@ -339,9 +360,15 @@ function ItemCard({ item, icon, badge, source }: { item: Item; icon: ReactNode; 
           {item.secondary.label}
         </button>
       )}
-      <button type="button" onClick={item.onAction} tabIndex={-1} aria-hidden="true" className={PILL}>
-        {item.action}
-      </button>
+      {item.onOpen ? (
+        <button type="button" onClick={item.onAction} aria-label={`${item.action} ${item.title}`} className={PILL_ICON}>
+          <ActionLabel item={item} />
+        </button>
+      ) : (
+        <button type="button" onClick={item.onAction} tabIndex={-1} aria-hidden="true" className={PILL_ICON}>
+          <ActionLabel item={item} />
+        </button>
+      )}
     </div>
   )
 }
@@ -377,17 +404,28 @@ function GroupCard({ group }: { group: Group }) {
           {group.items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-4 py-2.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: i.color ?? 'var(--color-ink-faint)' }} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{i.title}</span>
-                <span className={`block truncate text-xs font-semibold tnum ${i.tone === 'brand' ? 'text-ink-muted' : TONE[i.tone].text}`}>{i.detail}</span>
-              </span>
+              {(() => {
+                const text = (
+                  <>
+                    <span className="block truncate text-sm font-semibold text-ink">{i.title}</span>
+                    <span className={`block truncate text-xs font-semibold tnum ${i.tone === 'brand' ? 'text-ink-muted' : TONE[i.tone].text}`}>{i.detail}</span>
+                  </>
+                )
+                return i.onOpen ? (
+                  <button type="button" onClick={i.onOpen} aria-label={`Review ${i.title} and adjust the amount`} className="min-w-0 flex-1 text-left cursor-pointer">
+                    {text}
+                  </button>
+                ) : (
+                  <span className="min-w-0 flex-1">{text}</span>
+                )
+              })()}
               {i.secondary && (
                 <button type="button" onClick={i.secondary.onClick} aria-label={`${i.secondary.label} ${i.title}`} className={SECONDARY}>
                   {i.secondary.label}
                 </button>
               )}
-              <button type="button" onClick={i.onAction} aria-label={`${i.action} ${i.title}`} className={PILL}>
-                {i.action}
+              <button type="button" onClick={i.onAction} aria-label={`${i.action} ${i.title}`} className={PILL_ICON}>
+                <ActionLabel item={i} />
               </button>
             </li>
           ))}
